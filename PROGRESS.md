@@ -23,7 +23,7 @@ Resume rule: read this file, then continue from the first unchecked step. Do not
 - [x] Install @remotion/media, @remotion/google-fonts
 - [x] Voice-over clips in public/audio/vo (regenerate: see README)
 - [x] Real UI captures in public/ui (scripts/capture_ui.mjs)
-- [ ] Music + SFX (scripts/make_audio.py → public/audio)
+- [x] Music + SFX (scripts/make_audio.py → public/audio)
 - [ ] Components: Character, PhoneMockup, Logo, AnimatedText, Background, FloatingCard
 - [ ] Scenes 1–4 (story), 5–9 (features), 10 (logo)
 - [ ] Low-res preview render + frame checks
