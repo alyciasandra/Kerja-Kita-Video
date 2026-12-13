@@ -1,54 +1,49 @@
-# Remotion video
+# KerjaKita — Promotional Video (Remotion)
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+A 65-second, 9:16 (1080×1920, 30 fps, H.264 + AAC) promo for **KerjaKita**, the part-time job app for students.
 
-Welcome to your Remotion project!
+**Final video:** `output/kerjakita-promotional-video.mp4`
+**Voice-over script:** `VOICEOVER_SCRIPT.md` · **Progress / decisions log:** `PROGRESS.md`
 
-## Commands
+## Structure
+| Time | Scene | File |
+|---|---|---|
+| 0–30 s | Story: Opening, Struggle, Discovery, Solution | `src/scenes/StoryScenes.tsx` |
+| 30–60 s | Features: Cari Lowongan, Detail & Jadwal (Job Safety Score, shift), Lowongan Tersimpan, Lamaran Saya, Safe Buddy | `src/scenes/FeatureScenes.tsx` |
+| 60–65 s | Logo ending | `src/scenes/FeatureScenes.tsx` (`EndingScene`) |
 
-**Install Dependencies**
+- `src/timeline.json`: single source of truth for scene timing, VO placement and SFX cues (used by both Remotion and the audio script).
+- `src/components/Character.tsx`: "Nadia", the one character. Every shot uses this component, so she always looks the same. Expressions and poses are props. Blinking, breathing and gaze are animated so she doesn't look robotic.
+- `src/components/`: phone mockup, real-UI cards, kinetic headline, captions, cursor, room, logo, transitions.
+- `public/ui/`: **real KerjaKita screens**, captured with Playwright from the app source (`scripts/capture_ui.mjs`).
+- `public/audio/`: `soundtrack.wav` (final mix), `music.wav`, `vo/*.wav`.
 
-```console
-npm i --loglevel=error
+## Preview
+```bash
+npm i
+npm run dev          # Remotion Studio → composition "KerjaKitaPromo"
 ```
 
-**Start Preview**
-
-```console
-npm run dev
+## Render
+```bash
+npx remotion render KerjaKitaPromo output/render-raw.mp4 --codec=h264 --crf=17 --audio-codec=aac \
+  --browser-executable=/opt/pw-browsers/chromium
+# loudness-normalise to -14 LUFS for social platforms
+ffmpeg -i output/render-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k \
+  -movflags +faststart output/kerjakita-promotional-video.mp4
 ```
+Leave out `--browser-executable` on a normal machine. Use `--props='{"captions":false}'` to render without burned-in subtitles.
 
-**Render video**
+## Regenerating assets (optional)
+- **UI screenshots:** clone `alyciasandra/Website-KerjaKita`, install `@supabase/supabase-js` somewhere and run
+  `node scripts/capture_ui.mjs <website_dir> <path/to/supabase-js/dist/umd/supabase.js>` (needs Playwright).
+  The Supabase backend isn't used. The app runs on its built-in demo data, and the bookmark/apply/status states are made by clicking the app's own controls. The profile name "Nadia Putri" was filled in the app's profile form to match the character.
+- **Voice-over:** `pip install "sherpa-onnx<2"`, download
+  `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-id_ID-news_tts-medium.tar.bz2`,
+  extract, then `python3 scripts/generate_voiceover.py <model_dir>`. Text lives in `scripts/voiceover.json`.
+- **Music, SFX and mix:** `python3 scripts/make_audio.py`. Everything is synthesized from code, so it's original and royalty-free.
 
-```console
-npx remotion render
-```
-
-**Upgrade Remotion**
-
-```console
-npx remotion upgrade
-```
-
-## Docs
-
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
-
-## Help
-
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
-
-## Issues
-
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
-
-## License
-
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
+## Honesty notes
+- Every UI in the feature section is the real app. Feature names, filters, statuses and labels match `app.js`.
+- Job Safety Score is shown with the app's own caveat ("bukan jaminan keamanan 100%").
+- The Safe Buddy tools are prototypes/simulations in the app, and the video says so on screen.
