@@ -29,3 +29,37 @@ Resume rule: read this file, then continue from the first unchecked step. Do not
 - [x] Low-res preview render + frame checks (stills)
 - [x] Final render + ffprobe verification (use chromium_headless_shell; full chromium gave raster glitches; run scripts/check_flicker.py)
 - [x] README + VOICEOVER_SCRIPT.md
+
+---
+# REVISION 2 (user brief: "FINAL MASTER REVISION") — resume from here
+
+Inputs from user:
+- VO: `public/audio/vo/voiceover-user.mp3` (ElevenLabs "Honeypie", 63.56 s). This replaces the local TTS. Do NOT change its words.
+- Character reference sheet: `public/character-reference.png` (506×331, too small to use directly → SVG character restyled to match:
+  messy high bun, wispy curtain bangs + face-framing strands, fair warm skin, oatmeal crewneck sweatshirt, silver over-ear
+  headphones around the neck, black backpack strap; expressions from the sheet: senang, antusias, penasaran, kaget, fokus, bingung,
+  kesel/frustasi, lelah, overthinking, puas).
+
+VO transcript (Whisper small, corrected) with VO-time (add 0.333 s offset → video time):
+- 0.00–4.93  Di tengah kebutuhan yang makin banyak, siapa sih yang nggak pengen punya penghasilan sendiri?
+- 5.12–15.33 Tapi, cari kerja part-time itu nggak selalu gampang. Jadwal bentrok (8.9–10.3), lokasi terlalu jauh (10.5–11.9),
+             belum lagi informasi lowongan yang kadang bikin bingung (12.3–15.3).
+- 15.86–16.26 Tunggu.
+- 16.80–19.01 What if ada cara yang lebih praktis?   19.49–21.26 Kenalan sama KerjaKita!
+- 21.65–26.93 Platform yang bantu kamu menemukan peluang part-time sesuai kebutuhan dan kesibukanmu.
+- 27.31–33.64 Mau cari kerja berdasarkan lokasi, kategori, atau jadwal, tinggal sesuaikan dengan yang kamu butuhkan.
+- 34.14–40.58 Cek detail pekerjaan, informasi perusahaan, sampai jadwalnya sebelum kamu memutuskan untuk melamar.
+- 41.00–45.46 Menemukan lowongan menarik? Simpan dulu (42.64) supaya nggak hilang begitu saja.
+- 45.83–50.83 Sudah cocok? Langsung ajukan lamaran dan pantau perkembangannya lewat satu tempat.
+- 51.38–59.82 Dan jangan lupakan keamanan. Ada Safe Buddy (53.5), fitur pendukung yang membantu kamu lebih siap saat mencari dan menjalani pekerjaan.
+- 60.24–63.33 KerjaKita. Your time, your opportunity.
+
+Revision checklist:
+- [ ] Re-time src/timeline.json to the VO (scene cuts on sentence boundaries)
+- [ ] Purple palette (deep purple / violet / lavender / lilac + cream/beige); logo = original SVG from app.js as file asset
+- [ ] Remove captions + numbered feature kickers; varied typography layouts per scene
+- [ ] Restyle Character.tsx to the user's character; smooth (no saccade steps / jitter)
+- [ ] 2.5D opening (CSS 3D layered room, dolly + orbit, foreground/mid/background)
+- [ ] Feature scenes synced to VO keywords; add "Profil perusahaan" capture
+- [ ] Sound design v2 (varied whooshes, buzz on "Tunggu", confirm chime, brand sting); mix user VO
+- [ ] Render (chromium_headless_shell), flicker check, visual check, push
