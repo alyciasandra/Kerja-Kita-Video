@@ -13,7 +13,8 @@ A 65-second, 9:16 (1080×1920, 30 fps, H.264 + AAC) promo for **KerjaKita**, the
 | 60–65 s | Logo ending | `src/scenes/FeatureScenes.tsx` (`EndingScene`) |
 
 - `src/timeline.json`: single source of truth for scene timing (cut on the VO's sentence boundaries), VO offset and SFX cues (used by both Remotion and the audio script). `vo(sec)` in `src/theme.ts` turns a VO timestamp into a frame, so every animation is keyed to the spoken word.
-- `src/components/Sticker.tsx` + `public/character/*.png`: the user's own character, 11 poses cut from "Student Character Expression Sticker Sheet.png" (main branch), upscaled 4x (EDSR) and background-removed locally (`scripts/character_cutout.py`, `scripts/character_sticker.py`), shown as stickers with gentle breathing/sway. The opening places the full-body pose inside a layered 2.5D room (dolly + orbit + parallax).
+- `public/clips/*.mp4` + `src/scenes/StoryScenes.tsx`: the user's own 3D-style scene clips (zip "Scene_1-Kerja_Kita") open the video (wallet → daydream) and the struggle beat (headache). The two 360p clips were watermark-masked and upscaled locally (FSRCNN x3); `room_plate.jpg` is a blurred frame of the same room used behind the other shots.
+- `src/components/Sticker.tsx` + `public/character/*.png`: the user's character, 11 poses cut from "Student Character Expression Sticker Sheet.png" (main branch), upscaled 4x (EDSR) and background-removed locally (`scripts/character_cutout.py`), then graded to match the clips' warm room light, with no sticker outline (`scripts/character_grade.py`).
 - `src/components/`: phone mockup, real-UI cards, kinetic headline, cursor, room, logo, transitions.
 - `public/ui/`: **real KerjaKita screens**, captured with Playwright from the app source (`scripts/capture_ui.mjs`).
 - `public/audio/`: `soundtrack.wav` (final mix), `music.wav`, `vo/voiceover-user.mp3` (the user's VO, used unedited).

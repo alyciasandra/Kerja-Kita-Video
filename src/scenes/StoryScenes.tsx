@@ -1,7 +1,6 @@
 import React from "react";
-import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Sticker } from "../components/Sticker";
-import { RoomBack } from "../components/Room";
 import { Headline, Sub } from "../components/AnimatedText";
 import { GlowStage } from "../components/Backgrounds";
 import { Phone } from "../components/Phone";
@@ -12,142 +11,70 @@ import { Edge } from "../components/Transitions";
 import { C, jakarta, scene, serif, voLocal } from "../theme";
 
 /* ------------------------------------------------------------------ */
-/* 2.5D camera: layers at different depths inside one perspective box  */
+/* Shared: the user's own 3D clips and the room plate taken from them  */
 /* ------------------------------------------------------------------ */
-const P = 1400;
-/** A full-frame layer pushed to depth z; scale-compensated so it frames 1:1 at rest. */
-const Layer: React.FC<{ z: number; extra?: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ z, extra = 1, children, style }) => (
-  <AbsoluteFill style={{ transform: `translateZ(${z}px) scale(${((P - z) / P) * extra})`, ...style }}>{children}</AbsoluteFill>
-);
-const World: React.FC<{ dolly: number; orbit: number; pitch?: number; children: React.ReactNode }> = ({ dolly, orbit, pitch = 0, children }) => (
-  <AbsoluteFill style={{ perspective: P, perspectiveOrigin: "50% 46%", overflow: "hidden" }}>
-    <AbsoluteFill style={{ transformStyle: "preserve-3d", transform: `translateZ(${dolly}px) rotateY(${orbit}deg) rotateX(${pitch}deg)` }}>{children}</AbsoluteFill>
-  </AbsoluteFill>
-);
-
-/** Out-of-focus foreground: plant leaves + string-light bokeh (no blur filter, soft gradients only). */
-const Foreground: React.FC<{ o?: number }> = ({ o = 1 }) => {
+/** One of the user's clips (public/clips), full frame, with a slow camera push on top of the clip's own motion. */
+const Clip: React.FC<{ src: string; from: number; rate?: number; dur: number; push?: [number, number]; origin?: string }> = ({ src, from, rate = 1, dur, push = [1, 1.06], origin = "50% 40%" }) => {
   const f = useCurrentFrame();
-  const sw = Math.sin(f / 36) * 4;
   return (
-    <AbsoluteFill style={{ opacity: o }}>
-      <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-        <defs>
-          <radialGradient id="bk" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="#FFE2A8" stopOpacity={0.55} />
-            <stop offset="0.6" stopColor="#FFE2A8" stopOpacity={0.18} />
-            <stop offset="1" stopColor="#FFE2A8" stopOpacity={0} />
-          </radialGradient>
-          <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#4E6B4F" />
-            <stop offset="1" stopColor="#2E4430" />
-          </linearGradient>
-        </defs>
-        <g opacity={0.9} style={{ transformOrigin: "-40px 1900px", rotate: `${sw * 0.4}deg` }}>
-          <path d="M-60 1980 Q60 1660 250 1560 Q170 1760 -20 1990 Z" fill="url(#leaf)" />
-          <path d="M-80 1940 Q-20 1560 120 1380 Q130 1640 -10 1960 Z" fill="url(#leaf)" opacity={0.85} />
-        </g>
-        <path d="M1140 1990 Q1010 1720 860 1660 Q930 1830 1100 2000 Z" fill="url(#leaf)" opacity={0.8} />
-        {[
-          [940, 220, 90],
-          [120, 380, 70],
-          [1010, 900, 60],
-          [60, 1120, 55],
-        ].map(([x, y, r], i) => (
-          <circle key={i} cx={x} cy={y + Math.sin(f / 40 + i) * 6} r={r} fill="url(#bk)" />
-        ))}
-      </svg>
+    <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], push, easeInOut)}`, transformOrigin: origin }}>
+      <OffthreadVideo src={staticFile(`clips/${src}.mp4`)} trimBefore={Math.round(from * 30)} playbackRate={rate} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+    </AbsoluteFill>
+  );
+};
+
+/** The same room, out of focus (a frame of the user's clip), for the close-ups. */
+const RoomPlate: React.FC<{ dim?: number; drift?: number }> = ({ dim = 0, drift = 1 }) => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill>
+      <Img src={staticFile("clips/room_plate.jpg")} style={{ width: "100%", height: "100%", scale: `${1.08 + 0.0004 * f * drift}`, translate: `${-0.08 * f * drift}px 0px` }} />
+      {dim > 0 && <AbsoluteFill style={{ background: C.night, opacity: dim }} />}
     </AbsoluteFill>
   );
 };
 
 /* ------------------------------------------------------------------ */
-/* SCENE 1 — OPENING (VO 0.00–4.93)                                    */
+/* SCENE 1 — OPENING (VO 0.00–4.93), the user's clips                  */
 /* ------------------------------------------------------------------ */
-const Floor: React.FC = () => (
-  <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-    <defs>
-      <linearGradient id="floorg" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#CBAE88" />
-        <stop offset="1" stopColor="#A9875F" />
-      </linearGradient>
-    </defs>
-    <rect x="0" y="1440" width="1080" height="480" fill="url(#floorg)" />
-    <rect x="0" y="1430" width="1080" height="16" fill="#F4EBDD" />
-    {[0, 1, 2, 3, 4].map((i) => (
-      <path key={i} d={`M0 ${1500 + i * 90} H1080`} stroke="#9C7B55" strokeWidth="3" opacity={0.35} />
-    ))}
-  </svg>
-);
-
 export const OpeningScene: React.FC = () => {
   const { dur } = scene("opening");
-  const own = voLocal("opening", 3.2); // "...penghasilan sendiri?"
-  const x = own - 6;
+  const cut = voLocal("opening", 2.2); // between "...makin banyak," and "siapa sih..."
   return (
     <>
-      <Sequence durationInFrames={own + 2} layout="absolute-fill">
-        <OpeningWide dur={dur} />
+      <Sequence durationInFrames={cut + 6} layout="absolute-fill">
+        <OpeningWallet dur={cut + 6} />
       </Sequence>
-      <Sequence from={x} durationInFrames={dur - x} layout="absolute-fill">
-        <OpeningClose dur={dur - x} />
+      <Sequence from={cut} durationInFrames={dur - cut} layout="absolute-fill">
+        <OpeningDream dur={dur - cut} />
       </Sequence>
     </>
   );
 };
 
-/** Wide 2.5D shot: wall, headline, her (full body), foreground, each at its own depth. */
-const OpeningWide: React.FC<{ dur: number }> = ({ dur }) => {
-  const f = useCurrentFrame();
-  const dolly = lerp(f, [0, dur], [-60, 260], easeInOut);
-  const orbit = lerp(f, [0, dur], [-6, 4], easeInOut);
-  const pitch = lerp(f, [0, dur], [2, -1], easeInOut);
-  return (
-    <AbsoluteFill>
-      <World dolly={dolly} orbit={orbit} pitch={pitch}>
-        <Layer z={-700} extra={1.1}>
-          <RoomBack>
-            <Floor />
-          </RoomBack>
-        </Layer>
-        <Layer z={-430}>
-          <div style={{ position: "absolute", left: 20, top: 440, width: 640, height: 520, background: `radial-gradient(closest-side, ${C.cream}f0, ${C.cream}00)` }} />
-          <AbsoluteFill style={{ top: 560, height: 300, paddingLeft: 90 }}>
-            <Headline text="In this | *economy...*" start={12} end={9999} size={104} color={C.ink} accentColor={C.violet} align="left" anim="rise" />
-          </AbsoluteFill>
-        </Layer>
-        <Layer z={-240}>
-          {/* contact shadow on the floor */}
-          <div style={{ position: "absolute", left: 600, top: 1655, width: 400, height: 70, borderRadius: "50%", background: "radial-gradient(closest-side, rgba(60,35,20,.35), rgba(60,35,20,0))" }} />
-          <Sticker pose="stand" width={432} left={590} bottom={210} seed={1} style={{ rotate: `${lerp(f, [0, dur], [3, -2], easeInOut)}deg` }} />
-        </Layer>
-        <Layer z={320}>
-          <Foreground />
-        </Layer>
-      </World>
+/** "Di tengah kebutuhan yang makin banyak" — she checks her wallet; worry lands on "makin banyak". */
+const OpeningWallet: React.FC<{ dur: number }> = ({ dur }) => (
+  <AbsoluteFill>
+    <Clip src="wallet" from={1.5} dur={dur} push={[1.02, 1.08]} />
+    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${C.cream}e6 0%, ${C.cream}00 30%)` }} />
+    <AbsoluteFill style={{ top: 190, height: 300, paddingLeft: 80 }}>
+      <Headline text="In this | *economy...*" start={8} end={9999} size={104} color={C.ink} accentColor={C.violet} align="left" anim="rise" />
     </AbsoluteFill>
-  );
-};
+  </AbsoluteFill>
+);
 
-/** Punch-in on "penghasilan sendiri": she daydreams. */
-const OpeningClose: React.FC<{ dur: number }> = ({ dur }) => {
+/** "...siapa sih yang nggak pengen punya penghasilan sendiri?" — she daydreams; coins, coffee, shopping. */
+const OpeningDream: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
-  const i = prog(f, 0, 8, easeInOut);
   return (
-    <Edge dur={dur} fin={1} fout={8}>
-      <AbsoluteFill style={{ opacity: i }}>
-        <AbsoluteFill style={{ scale: "1.35", filter: "blur(10px)", transformOrigin: "70% 40%" }}>
-          <RoomBack />
-        </AbsoluteFill>
-        <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1.04, 1.1], easeInOut)}`, transformOrigin: "50% 100%" }}>
-          <Sticker pose="dreamy" width={1060} left={20} bottom={-20} seed={2} />
-        </AbsoluteFill>
-        <div style={{ position: "absolute", left: 90, top: 300, width: 700 }}>
-          <Sub text="your own income," start={4} end={9999} from="left" size={66} italic color={C.deep} />
-          <Sub text="at your own pace." start={12} end={9999} from="left" size={66} italic color={C.violet} />
-        </div>
-      </AbsoluteFill>
-    </Edge>
+    <AbsoluteFill style={{ opacity: prog(f, 0, 6, easeInOut) }}>
+      <Clip src="daydream" from={1.0} dur={dur} push={[1.0, 1.07]} origin="50% 35%" />
+      <AbsoluteFill style={{ background: `linear-gradient(180deg, transparent 62%, ${C.cream}d9 100%)`, opacity: 1 - prog(f, dur - 8, 8) }} />
+      <div style={{ position: "absolute", left: 80, top: 1520, width: 900 }}>
+        <Sub text="your own income," start={12} end={dur + 20} from="left" size={64} italic color={C.deep} />
+        <Sub text="at your own pace." start={20} end={dur + 20} from="left" size={64} italic color={C.violet} />
+      </div>
+    </AbsoluteFill>
   );
 };
 
@@ -162,84 +89,6 @@ const WarnTag: React.FC<{ text: string; at: number; tone?: "er" | "wr" }> = ({ t
     <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 16px", borderRadius: 999, background: `${col}1f`, color: col, fontWeight: 700, fontSize: 22, scale: `${p}`, opacity: Math.min(1, p), marginTop: 12 }}>
       <span style={{ fontSize: 22 }}>!</span>
       {text}
-    </div>
-  );
-};
-
-/** Generic job-board chaos (not KerjaKita): many tabs, vague listings. */
-const MessyBrowser: React.FC = () => {
-  const f = useCurrentFrame();
-  const tabs = ["Loker Semarang", "Info Part Time", "Grup Loker", "Lowongan 2026", "Loker Mhs", "Kerja Sampingan"];
-  const listings = [
-    ["Staff Toko", "Gaji tidak dicantumkan", 14, "wr"],
-    ["Crew Cafe", "Jam kerja tidak jelas", 26, "er"],
-    ["Admin", "Lokasi tidak jelas", 38, "wr"],
-    ["Freelance", "Kontak perekrut tidak ada", 50, "er"],
-  ] as const;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        left: 50,
-        top: 360,
-        width: 980,
-        height: 860,
-        borderRadius: 28,
-        background: "#F4F2EE",
-        boxShadow: "0 40px 100px rgba(40,25,10,.3)",
-        overflow: "hidden",
-        fontFamily: jakarta,
-        rotate: `${lerp(f, [0, 110], [-2.5, 0.5], easeInOut)}deg`,
-      }}
-    >
-      <div style={{ display: "flex", gap: 6, padding: "18px 18px 0", background: "#E2DED6" }}>
-        {tabs.map((t, i) => {
-          const p = prog(f, i * 4, 12);
-          return (
-            <div
-              key={t}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                padding: "14px 14px",
-                borderRadius: "14px 14px 0 0",
-                background: i === tabs.length - 1 ? "#F4F2EE" : "#D3CEC4",
-                fontSize: 19,
-                fontWeight: 600,
-                color: "#5A5650",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                opacity: p,
-                translate: `0px ${(1 - p) * 20}px`,
-              }}
-            >
-              {t}
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ padding: 30, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
-        {listings.map(([t, w, at, tone]) => {
-          const p = pop(f, at - 10, 18);
-          return (
-            <div key={t} style={{ background: "#fff", borderRadius: 22, padding: 24, opacity: Math.min(1, p), scale: `${0.88 + 0.12 * p}` }}>
-              <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                <div style={{ width: 54, height: 54, borderRadius: 14, background: "#DDD8CF" }} />
-                <div style={{ fontWeight: 700, fontSize: 28, color: C.ink }}>{t}</div>
-              </div>
-              <div style={{ marginTop: 16, height: 12, width: "85%", borderRadius: 6, background: "#ECE8E1" }} />
-              <div style={{ marginTop: 10, height: 12, width: "60%", borderRadius: 6, background: "#ECE8E1" }} />
-              <WarnTag text={w} at={at + 8} tone={tone} />
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ margin: "0 30px", display: "flex", flexDirection: "column", gap: 14 }}>
-        {[0, 1, 2].map((i) => (
-          <div key={i} style={{ height: 70, borderRadius: 18, background: "#fff", opacity: prog(f, 60 + i * 6, 12) }} />
-        ))}
-      </div>
     </div>
   );
 };
@@ -380,19 +229,56 @@ export const StruggleScene: React.FC = () => {
 };
 
 const StruggleA: React.FC<{ dur: number }> = ({ dur }) => {
-  const f = useCurrentFrame();
   return (
-    <Edge dur={dur} fin={8} fout={6}>
-      <AbsoluteFill style={{ scale: "1.25", filter: "blur(12px)" }}>
-        <RoomBack dim={0.08} />
-      </AbsoluteFill>
-      <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1.0, 1.08], easeInOut)}`, transformOrigin: "50% 40%" }}>
-        <MessyBrowser />
-      </AbsoluteFill>
-      <AbsoluteFill style={{ top: 1300, height: 360, paddingLeft: 80, paddingRight: 80 }}>
+    <Edge dur={dur} fin={6} fout={6}>
+      <Clip src="stress" from={0} rate={0.7} dur={dur} push={[1.0, 1.1]} origin="40% 30%" />
+      {/* job-board chaos floating around her */}
+      <GenericWindow x={560} y={250} w={460} rot={4} at={14} title="Crew Cafe" tag="Jam kerja tidak jelas" />
+      <GenericWindow x={60} y={560} w={420} rot={-5} at={26} title="Staff Toko" tag="Gaji tidak dicantumkan" />
+      <GenericWindow x={600} y={820} w={420} rot={3} at={38} title="Admin" tag="Lokasi tidak jelas" />
+      <AbsoluteFill style={{ background: `linear-gradient(180deg, transparent 58%, ${C.cream}e0 100%)` }} />
+      <AbsoluteFill style={{ top: 1440, height: 360, paddingLeft: 80, paddingRight: 80 }}>
         <Headline text="Too many | *options.*" start={8} end={dur + 14} size={118} color={C.ink} accentColor={C.er} align="left" anim="slide" dir={-1} stagger={5} />
       </AbsoluteFill>
     </Edge>
+  );
+};
+
+/** A generic (not KerjaKita) job-board listing window. */
+const GenericWindow: React.FC<{ x: number; y: number; w: number; rot: number; at: number; title: string; tag: string }> = ({ x, y, w, rot, at, title, tag }) => {
+  const f = useCurrentFrame();
+  const p = pop(f, at, 18);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: x,
+        top: y + Math.sin((f + at) / 30) * 6,
+        width: w,
+        borderRadius: 22,
+        background: "rgba(255,255,255,.94)",
+        boxShadow: "0 24px 60px rgba(60,35,20,.25)",
+        overflow: "hidden",
+        fontFamily: jakarta,
+        opacity: Math.min(1, p),
+        scale: `${0.85 + 0.15 * p}`,
+        rotate: `${rot}deg`,
+      }}
+    >
+      <div style={{ display: "flex", gap: 7, padding: "12px 16px", background: "#E8E3DA" }}>
+        {["#E5435F", "#E8B04A", "#5BB57A"].map((c) => (
+          <div key={c} style={{ width: 13, height: 13, borderRadius: 9, background: c, opacity: 0.8 }} />
+        ))}
+      </div>
+      <div style={{ padding: 22 }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ width: 46, height: 46, borderRadius: 12, background: "#DDD8CF" }} />
+          <div style={{ fontWeight: 700, fontSize: 26, color: C.ink }}>{title}</div>
+        </div>
+        <div style={{ marginTop: 14, height: 10, width: "85%", borderRadius: 6, background: "#ECE8E1" }} />
+        <WarnTag text={tag} at={at + 8} />
+      </div>
+    </div>
   );
 };
 
@@ -402,9 +288,7 @@ const StruggleB: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
   const farAt = voLocal("struggle", 10.5) - off;
   return (
     <Edge dur={dur} fin={6} fout={6}>
-      <AbsoluteFill style={{ scale: "1.18", filter: "blur(10px)" }}>
-        <RoomBack dim={0.12} />
-      </AbsoluteFill>
+      <RoomPlate />
       <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1, 1.05], easeInOut)}`, transformOrigin: "50% 100%" }}>
         <Sticker pose="pout" width={1000} left={60} bottom={-30} seed={4} />
       </AbsoluteFill>
@@ -423,9 +307,7 @@ const StruggleC: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
   const infoAt = voLocal("struggle", 12.3) - off;
   return (
     <Edge dur={dur} fin={6} fout={4}>
-      <AbsoluteFill style={{ scale: "1.3", filter: "blur(12px)" }}>
-        <RoomBack dim={0.2} />
-      </AbsoluteFill>
+      <RoomPlate dim={0.06} drift={-1} />
       {/* close-up: overthinking */}
       <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1.02, 1.1], easeInOut)}`, transformOrigin: "60% 100%" }}>
         <Sticker pose="think" width={1140} left={-20} bottom={-30} seed={6} />
@@ -489,7 +371,7 @@ const DiscoveryA: React.FC<{ cut: number }> = ({ cut }) => {
   return (
     <Edge dur={cut} fin={3} fout={6}>
       <AbsoluteFill style={{ scale: `${lerp(f, [0, cut], [1.08, 1.2], easeInOut)}`, transformOrigin: "540px 860px" }}>
-        <RoomBack dim={dim} />
+        <RoomPlate dim={dim} />
         <Sticker pose="think" width={1080} left={0} bottom={-30} seed={7} until={wait - 1} />
         <Sticker pose="shocked" width={1000} left={40} bottom={-30} seed={7} at={wait - 1} until={whatIf + 2} />
         <Sticker pose="idea" width={940} left={70} bottom={-30} seed={8} at={whatIf + 2} />
