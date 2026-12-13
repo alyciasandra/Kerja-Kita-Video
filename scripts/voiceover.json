@@ -1,11 +1,47 @@
 [
- {"id":"s1","text":"Di tengah kebutuhan yang makin banyak, punya penghasilan tambahan jadi hal yang menarik buat mahasiswa."},
- {"id":"s2","text":"Tapi, mencari pekerjaan paruh waktu yang sesuai jadwal, lokasi, dan kebutuhan, ternyata nggak selalu mudah."},
- {"id":"s3","text":"Kenalan sama KerjaKita, platform yang membantu mahasiswa menemukan pekerjaan paruh waktu dengan lebih praktis."},
- {"id":"s4","text":"Mulai dari mencari lowongan, sampai memantau lamaran, semuanya bisa dilakukan dalam satu platform."},
- {"id":"s5","text":"Cari pekerjaan berdasarkan kategori, lokasi, jadwal, dan kriteria yang sesuai kebutuhanmu."},
- {"id":"s6","text":"Pelajari detail pekerjaan dan jadwalnya, sebelum memutuskan untuk melamar."},
- {"id":"s7","text":"Simpan lowongan menarik, agar lebih mudah ditemukan kembali."},
- {"id":"s8","text":"Ajukan lamaran, dan pantau perkembangannya langsung dari KerjaKita."},
- {"id":"s9","text":"KerjaKita juga menghadirkan fitur pendukung keamanan, untuk membantu kamu lebih siap saat mencari dan menjalani pekerjaan."}
+ {
+  "id": "s1",
+  "text": "Di tengah kebutuhan yang makin banyak, punya penghasilan tambahan jadi hal yang menarik buat mahasiswa.",
+  "speed": 1.05
+ },
+ {
+  "id": "s2",
+  "text": "Tapi, mencari pekerjaan paruh waktu yang sesuai jadwal, lokasi, dan kebutuhan, ternyata nggak selalu mudah.",
+  "speed": 1.05
+ },
+ {
+  "id": "s3",
+  "text": "Kenalan sama KerjaKita, platform yang membantu mahasiswa menemukan pekerjaan paruh waktu dengan lebih praktis.",
+  "speed": 1.05
+ },
+ {
+  "id": "s4",
+  "text": "Mulai dari mencari lowongan, sampai memantau lamaran, semuanya bisa dilakukan dalam satu platform.",
+  "speed": 1.05
+ },
+ {
+  "id": "s5",
+  "text": "Cari pekerjaan berdasarkan kategori, lokasi, jadwal, dan kriteria yang sesuai kebutuhanmu.",
+  "speed": 1.05
+ },
+ {
+  "id": "s6",
+  "text": "Pelajari detail pekerjaan dan jadwalnya, sebelum memutuskan untuk melamar.",
+  "speed": 1.05
+ },
+ {
+  "id": "s7",
+  "text": "Simpan lowongan menarik, agar lebih mudah ditemukan kembali.",
+  "speed": 1.05
+ },
+ {
+  "id": "s8",
+  "text": "Ajukan lamaran, dan pantau perkembangannya langsung dari KerjaKita.",
+  "speed": 1.05
+ },
+ {
+  "id": "s9",
+  "text": "KerjaKita juga menghadirkan fitur pendukung keamanan, untuk membantu kamu lebih siap saat mencari dan menjalani pekerjaan.",
+  "speed": 1.1
+ }
 ]
