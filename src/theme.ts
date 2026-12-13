@@ -1,12 +1,27 @@
-import { loadFont as loadJakarta } from "@remotion/google-fonts/PlusJakartaSans";
-import { loadFont as loadSerif } from "@remotion/google-fonts/InstrumentSerif";
+import { continueRender, delayRender, staticFile } from "remotion";
 import timeline from "./timeline.json";
 
-export const jakarta = loadJakarta("normal", {
-  weights: ["400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-}).fontFamily;
-export const serif = loadSerif("italic", { weights: ["400"], subsets: ["latin"] }).fontFamily;
+// Fonts are bundled in public/fonts (Google Fonts, OFL) so rendering works offline.
+export const jakarta = "Plus Jakarta Sans";
+export const serif = "Instrument Serif";
+const faces: [string, string, string, string][] = [
+  ...["400", "500", "600", "700", "800"].map((w) => [jakarta, `PlusJakartaSans-${w}-normal.woff2`, w, "normal"] as [string, string, string, string]),
+  [serif, "InstrumentSerif-400-italic.woff2", "400", "italic"],
+];
+if (typeof document !== "undefined") {
+  const handle = delayRender("Loading local fonts");
+  Promise.all(
+    faces.map(([fam, file, weight, style]) => {
+      const ff = new FontFace(fam, `url(${staticFile(`fonts/${file}`)}) format("woff2")`, { weight, style });
+      return ff.load().then((f) => document.fonts.add(f));
+    }),
+  )
+    .then(() => continueRender(handle))
+    .catch((e) => {
+      console.error(e);
+      continueRender(handle);
+    });
+}
 
 // Colours taken from the KerjaKita app (style.css) + warm supporting neutrals.
 export const C = {
