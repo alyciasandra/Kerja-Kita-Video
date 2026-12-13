@@ -24,8 +24,8 @@ Resume rule: read this file, then continue from the first unchecked step. Do not
 - [x] Voice-over clips in public/audio/vo (regenerate: see README)
 - [x] Real UI captures in public/ui (scripts/capture_ui.mjs)
 - [x] Music + SFX (scripts/make_audio.py → public/audio)
-- [ ] Components: Character, PhoneMockup, Logo, AnimatedText, Background, FloatingCard
-- [ ] Scenes 1–4 (story), 5–9 (features), 10 (logo)
-- [ ] Low-res preview render + frame checks
+- [x] Components: Character, PhoneMockup, Logo, AnimatedText, Background, FloatingCard
+- [x] Scenes 1–4 (story), 5–9 (features), 10 (logo)
+- [x] Low-res preview render + frame checks (stills)
 - [ ] Final render + ffprobe verification
 - [ ] README + VOICEOVER_SCRIPT.md
