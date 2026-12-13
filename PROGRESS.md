@@ -27,5 +27,5 @@ Resume rule: read this file, then continue from the first unchecked step. Do not
 - [x] Components: Character, PhoneMockup, Logo, AnimatedText, Background, FloatingCard
 - [x] Scenes 1–4 (story), 5–9 (features), 10 (logo)
 - [x] Low-res preview render + frame checks (stills)
-- [ ] Final render + ffprobe verification (use chromium_headless_shell; full chromium gave raster glitches; run scripts/check_flicker.py)
+- [x] Final render + ffprobe verification (use chromium_headless_shell; full chromium gave raster glitches; run scripts/check_flicker.py)
 - [x] README + VOICEOVER_SCRIPT.md
