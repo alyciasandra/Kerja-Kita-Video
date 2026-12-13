@@ -5,7 +5,6 @@ import { Headline, Rule, Sub } from "../components/AnimatedText";
 import { Phone } from "../components/Phone";
 import { UICard } from "../components/UICard";
 import { Cursor } from "../components/Cursor";
-import { Sticker } from "../components/Sticker";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { ease, easeInOut, lerp, pop, prog } from "../components/anim";
 import { Edge } from "../components/Transitions";
@@ -373,7 +372,6 @@ export const ApplyScene: React.FC = () => {
         </div>
       </div>
       {/* "Sudah cocok?" — her satisfied look, a quick cameo */}
-      <Sticker pose="proud" width={440} left={30} bottom={-30} seed={5} at={2} until={send + 18} />
       <div style={{ position: "absolute", left: 80, top: 210 }}>
         <Sub text="Sudah cocok?" start={4} end={send + 16} from="left" size={64} italic color={C.violet} />
       </div>

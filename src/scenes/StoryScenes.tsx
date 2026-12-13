@@ -1,6 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Sticker } from "../components/Sticker";
+import { AbsoluteFill, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Headline, Sub } from "../components/AnimatedText";
 import { GlowStage } from "../components/Backgrounds";
 import { Phone } from "../components/Phone";
@@ -19,17 +18,6 @@ const Clip: React.FC<{ src: string; from: number; rate?: number; dur: number; pu
   return (
     <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], push, easeInOut)}`, transformOrigin: origin }}>
       <OffthreadVideo src={staticFile(`clips/${src}.mp4`)} trimBefore={Math.round(from * 30)} playbackRate={rate} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-    </AbsoluteFill>
-  );
-};
-
-/** The same room, out of focus (a frame of the user's clip), for the close-ups. */
-const RoomPlate: React.FC<{ dim?: number; drift?: number }> = ({ dim = 0, drift = 1 }) => {
-  const f = useCurrentFrame();
-  return (
-    <AbsoluteFill>
-      <Img src={staticFile("clips/room_plate.jpg")} style={{ width: "100%", height: "100%", scale: `${1.08 + 0.0004 * f * drift}`, translate: `${-0.08 * f * drift}px 0px` }} />
-      {dim > 0 && <AbsoluteFill style={{ background: C.night, opacity: dim }} />}
     </AbsoluteFill>
   );
 };
@@ -231,7 +219,7 @@ export const StruggleScene: React.FC = () => {
 const StruggleA: React.FC<{ dur: number }> = ({ dur }) => {
   return (
     <Edge dur={dur} fin={6} fout={6}>
-      <Clip src="stress" from={0} rate={0.7} dur={dur} push={[1.0, 1.1]} origin="40% 30%" />
+      <Clip src="stress" from={0} rate={0.56} dur={dur} push={[1.0, 1.1]} origin="40% 30%" />
       {/* job-board chaos floating around her */}
       <GenericWindow x={560} y={250} w={460} rot={4} at={14} title="Crew Cafe" tag="Jam kerja tidak jelas" />
       <GenericWindow x={60} y={560} w={420} rot={-5} at={26} title="Staff Toko" tag="Gaji tidak dicantumkan" />
@@ -283,19 +271,16 @@ const GenericWindow: React.FC<{ x: number; y: number; w: number; rot: number; at
 };
 
 const StruggleB: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
-  const f = useCurrentFrame();
   const clashAt = voLocal("struggle", 8.9) - off;
   const farAt = voLocal("struggle", 10.5) - off;
   return (
     <Edge dur={dur} fin={6} fout={6}>
-      <RoomPlate />
-      <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1, 1.05], easeInOut)}`, transformOrigin: "50% 100%" }}>
-        <Sticker pose="pout" width={1000} left={60} bottom={-30} seed={4} />
-      </AbsoluteFill>
-      <ProblemCard at={clashAt - 4} x={60} y={250} w={470} rot={-3} from={-1}>
+      {/* wide shot: back at the desk, checking what's left */}
+      <Clip src="wallet" from={0} rate={0.6} dur={dur} push={[1.0, 1.12]} origin="35% 35%" />
+      <ProblemCard at={clashAt - 4} x={40} y={120} w={420} rot={-3} from={-1}>
         <ScheduleClash at={clashAt - 4} />
       </ProblemCard>
-      <ProblemCard at={farAt - 4} x={560} y={420} w={460} rot={3} from={1}>
+      <ProblemCard at={farAt - 4} x={640} y={200} w={400} rot={3} from={1}>
         <Distance at={farAt - 4} />
       </ProblemCard>
     </Edge>
@@ -303,15 +288,11 @@ const StruggleB: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
 };
 
 const StruggleC: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
-  const f = useCurrentFrame();
   const infoAt = voLocal("struggle", 12.3) - off;
   return (
     <Edge dur={dur} fin={6} fout={4}>
-      <RoomPlate dim={0.06} drift={-1} />
-      {/* close-up: overthinking */}
-      <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1.02, 1.1], easeInOut)}`, transformOrigin: "60% 100%" }}>
-        <Sticker pose="think" width={1140} left={-20} bottom={-30} seed={6} />
-      </AbsoluteFill>
+      {/* overthinking: her own pondering moment, slowed (public/clips/ponder.mp4) */}
+      <Clip src="ponder" from={0} rate={0.94} dur={dur} push={[1.12, 1.24]} origin="30% 30%" />
       <ProblemCard at={infoAt + 2} x={60} y={520} w={430} rot={-4} from={-1}>
         <Unclear />
       </ProblemCard>
@@ -363,19 +344,16 @@ const DiscoveryA: React.FC<{ cut: number }> = ({ cut }) => {
   const f = useCurrentFrame();
   const wait = voLocal("discovery", 15.86); // "Tunggu."
   const whatIf = voLocal("discovery", 16.8);
-  const dim = lerp(f, [0, 50], [0.1, 0.7], easeInOut);
+  const dim = lerp(f, [0, 60], [0, 0.22], easeInOut);
   const glow = lerp(f, [wait - 4, wait + 30], [0, 1], easeInOut);
   // phone buzz: a short, damped shake on the notification only
   const buzz = f >= wait - 3 && f < wait + 15 ? Math.sin((f - wait) * 2.4) * 8 * (1 - (f - wait + 3) / 18) : 0;
   const notifIn = prog(f, wait - 2, 18, ease);
   return (
     <Edge dur={cut} fin={3} fout={6}>
-      <AbsoluteFill style={{ scale: `${lerp(f, [0, cut], [1.08, 1.2], easeInOut)}`, transformOrigin: "540px 860px" }}>
-        <RoomPlate dim={dim} />
-        <Sticker pose="think" width={1080} left={0} bottom={-30} seed={7} until={wait - 1} />
-        <Sticker pose="shocked" width={1000} left={40} bottom={-30} seed={7} at={wait - 1} until={whatIf + 2} />
-        <Sticker pose="idea" width={940} left={70} bottom={-30} seed={8} at={whatIf + 2} />
-      </AbsoluteFill>
+      {/* "Tunggu." — eyes go wide, then the smile on "gimana kalau…" */}
+      <Clip src="wallet" from={3.6} rate={0.9} dur={cut} push={[1.04, 1.16]} origin="50% 28%" />
+      <AbsoluteFill style={{ background: C.night, opacity: dim }} />
       {/* light from the notification, top of frame */}
       <AbsoluteFill style={{ background: `radial-gradient(60% 20% at 50% 12%, rgba(196,181,253,${0.55 * glow}) 0%, transparent 80%)`, mixBlendMode: "screen" }} />
       {/* push notification at the top of the screen, like a real phone; copy taken from the app hero */}
@@ -435,8 +413,6 @@ const DiscoveryB: React.FC<{ dur: number }> = ({ dur }) => {
           </Phone>
         </div>
       </div>
-      {/* "Kenalan sama KerjaKita!" — she points at the app */}
-      <Sticker pose="point" width={600} left={-150} bottom={-40} seed={3} at={4} style={{ translate: `${(1 - prog(g, 4, 24)) * -200}px 0px` }} />
     </AbsoluteFill>
   );
 };
@@ -449,18 +425,14 @@ export const SolutionScene: React.FC = () => {
   const { dur } = scene("solution");
   const exitP = prog(f, dur - 36, 36, easeInOut);
   const phoneIn = prog(f, 2, 32);
-  const fitAt = voLocal("solution", 24.3); // "...sesuai kebutuhan dan kesibukanmu"
   return (
     <Edge dur={dur} fin={10} fout={2}>
-      <AbsoluteFill style={{ background: `radial-gradient(80% 55% at 75% 38%, ${C.lilac} 0%, ${C.cream} 55%, ${C.beige} 100%)` }} />
-      <div style={{ position: "absolute", width: 1100, height: 1100, background: `radial-gradient(closest-side, ${C.lavender}aa, ${C.lavender}00)`, left: 260, top: 160 }} />
-      <AbsoluteFill style={{ opacity: 1 - exitP, translate: `0px ${(1 - prog(f, 0, 30)) * 300}px` }}>
-        <Sticker pose="peace" width={700} left={-60} bottom={-30} seed={9} until={fitAt} />
-        <Sticker pose="giddy" width={560} left={-10} bottom={-30} seed={9} at={fitAt} />
+      {/* she imagines it: coffee, coins, a little shopping — the life that fits (her own clip) */}
+      <AbsoluteFill style={{ opacity: 1 - exitP }}>
+        <Clip src="stress" from={3.0} rate={0.7} dur={dur} push={[1.06, 1.14]} origin="75% 30%" />
+        <AbsoluteFill style={{ background: `radial-gradient(60% 45% at 85% 45%, ${C.lilac}cc 0%, ${C.lilac}00 100%)` }} />
+        <AbsoluteFill style={{ background: `linear-gradient(180deg, transparent 60%, ${C.cream}f0 88%)` }} />
       </AbsoluteFill>
-      <div style={{ position: "absolute", left: 40, top: 640 + Math.sin(f / 20) * 8, rotate: "-6deg", opacity: prog(f, 26, 14) * (1 - exitP), scale: `${0.85 + 0.15 * prog(f, 26, 24)}` }}>
-        <UICard src="e_card_0" width={430} />
-      </div>
       <div
         style={{
           position: "absolute",
@@ -477,7 +449,7 @@ export const SolutionScene: React.FC = () => {
           </Phone>
         </div>
       </div>
-      <AbsoluteFill style={{ top: 200, height: 420, paddingLeft: 80, width: 640, opacity: 1 - prog(f, dur - 40, 12, easeInOut) }}>
+      <AbsoluteFill style={{ top: 1440, height: 420, paddingLeft: 80, width: 900, opacity: 1 - prog(f, dur - 40, 12, easeInOut) }}>
         <Headline text="Find jobs | that *fit* | your life." start={14} end={dur + 20} size={96} color={C.ink} accentColor={C.violet} align="left" anim="slide" dir={-1} />
       </AbsoluteFill>
     </Edge>
