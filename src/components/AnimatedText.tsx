@@ -62,7 +62,7 @@ export const Headline: React.FC<Props> = ({
         justifyContent: align === "center" ? "center" : "flex-start",
         columnGap: size * 0.26,
         opacity: 1 - out,
-        filter: `blur(${out * 14}px)`,
+        filter: out > 0.02 ? `blur(${out * 14}px)` : undefined,
         translate: `0px ${-out * 40}px`,
         letterSpacing: tracking ? `${lerp(f, [start, start + 40], [0.12, -0.03])}em` : "-0.03em",
         ...style,

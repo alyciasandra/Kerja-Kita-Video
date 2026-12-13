@@ -13,7 +13,7 @@ import { C, jakarta, scene } from "../theme";
 
 const Edge: React.FC<{ dur: number; children: React.ReactNode; fin?: number; fout?: number }> = ({ dur, children, fin, fout }) => {
   const e = useEdges(dur, fin, fout);
-  return <AbsoluteFill style={{ opacity: e.opacity, scale: `${e.scale}`, filter: `blur(${e.blur}px)` }}>{children}</AbsoluteFill>;
+  return <AbsoluteFill style={{ opacity: e.opacity, scale: `${e.scale}`, filter: e.blur > 0.3 ? `blur(${e.blur}px)` : undefined }}>{children}</AbsoluteFill>;
 };
 
 /* ------------------------------------------------------------------ */
@@ -462,8 +462,8 @@ export const SolutionScene: React.FC = () => {
     <Edge dur={dur} fout={4}>
       <AbsoluteFill style={{ background: `radial-gradient(80% 55% at 70% 40%, #E6E0FF 0%, ${C.cream} 55%, ${C.beige} 100%)` }} />
       {/* soft brand blobs */}
-      <div style={{ position: "absolute", width: 700, height: 700, borderRadius: 999, background: C.p2, filter: "blur(160px)", opacity: 0.35, left: 420, top: 420 }} />
-      <div style={{ position: "absolute", width: 500, height: 500, borderRadius: 999, background: C.coral, filter: "blur(160px)", opacity: 0.22, left: -100, top: 1200 }} />
+      <div style={{ position: "absolute", width: 1100, height: 1100, background: `radial-gradient(closest-side, ${C.p2}88, ${C.p2}00)`, left: 220, top: 220 }} />
+      <div style={{ position: "absolute", width: 900, height: 900, background: `radial-gradient(closest-side, ${C.coral}55, ${C.coral}00)`, left: -300, top: 1000 }} />
 
       {/* Nadia, now confident */}
       <div

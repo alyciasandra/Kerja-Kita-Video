@@ -12,7 +12,7 @@ import { C, jakarta, scene } from "../theme";
 
 const Edge: React.FC<{ dur: number; children: React.ReactNode; fin?: number; fout?: number }> = ({ dur, children, fin, fout }) => {
   const e = useEdges(dur, fin, fout);
-  return <AbsoluteFill style={{ opacity: e.opacity, scale: `${e.scale}`, filter: `blur(${e.blur}px)` }}>{children}</AbsoluteFill>;
+  return <AbsoluteFill style={{ opacity: e.opacity, scale: `${e.scale}`, filter: e.blur > 0.3 ? `blur(${e.blur}px)` : undefined }}>{children}</AbsoluteFill>;
 };
 
 const Title: React.FC<{ kicker: string; text: string; dur: number }> = ({ kicker, text, dur }) => (
@@ -190,7 +190,7 @@ export const DetailsScene: React.FC = () => {
               top: 560 + i * 60 - depth * 70 + (1 - p) * 700,
               scale: `${1 - depth * 0.07}`,
               opacity: p * (1 - depth * 0.28),
-              filter: `blur(${depth * 2.5}px)`,
+              filter: depth > 0 ? `blur(${depth * 2.5}px)` : undefined,
               zIndex: i,
               transformOrigin: "50% 0%",
             }}
@@ -473,7 +473,7 @@ export const EndingScene: React.FC = () => {
         opacity: prog(f, 0, 8),
       }}
     >
-      <div style={{ position: "absolute", width: 700, height: 700, borderRadius: 999, background: "#fff", filter: "blur(180px)", opacity: 0.25 * m }} />
+      <div style={{ position: "absolute", width: 1200, height: 1200, background: "radial-gradient(closest-side, rgba(255,255,255,.35), rgba(255,255,255,0))", opacity: m }} />
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 40, translate: "0px -40px" }}>
         <div style={{ scale: `${0.6 + 0.4 * m}`, opacity: m, filter: `drop-shadow(0 30px 60px rgba(20,10,60,.5))`, position: "relative", overflow: "hidden", borderRadius: 90 }}>
           <LogoMark size={280} id="end" />
