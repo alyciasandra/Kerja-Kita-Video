@@ -27,12 +27,16 @@ npm run dev          # Remotion Studio → composition "KerjaKitaPromo"
 ## Render
 ```bash
 npx remotion render KerjaKitaPromo output/render-raw.mp4 --codec=h264 --crf=17 --audio-codec=aac \
-  --browser-executable=/opt/pw-browsers/chromium
-# loudness-normalise to -14 LUFS for social platforms
-ffmpeg -i output/render-raw.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k \
-  -movflags +faststart output/kerjakita-promotional-video.mp4
+  --browser-executable=/opt/pw-browsers/chromium_headless_shell --concurrency=3
+# yuv420p + loudness-normalise to -14 LUFS for social platforms
+ffmpeg -i output/render-raw.mp4 -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p \
+  -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k -movflags +faststart \
+  output/kerjakita-promotional-video.mp4
+python3 scripts/check_flicker.py output/kerjakita-promotional-video.mp4   # QA: single-frame glitches
 ```
-Leave out `--browser-executable` on a normal machine. Use `--props='{"captions":false}'` to render without burned-in subtitles.
+Leave out `--browser-executable` on a normal machine. In this cloud container, the full Chromium (`/opt/pw-browsers/chromium`)
+produced random tile/raster glitches on the 3D phone layers, but `chrome-headless-shell` renders cleanly. Fonts are bundled in
+`public/fonts`, so no network is needed while rendering. Use `--props='{"captions":false}'` to render without burned-in subtitles.
 
 ## Regenerating assets (optional)
 - **UI screenshots:** clone `alyciasandra/Website-KerjaKita`, install `@supabase/supabase-js` somewhere and run
