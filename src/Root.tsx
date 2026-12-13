@@ -1,7 +1,6 @@
 import React from "react";
 import { Composition } from "remotion";
 import { KerjaKitaPromo } from "./Video";
-import { CharacterSheet } from "./CharacterSheet";
 import { T } from "./theme";
 
 export const RemotionRoot: React.FC = () => {
@@ -15,7 +14,6 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
       />
-      <Composition id="CharacterSheet" component={CharacterSheet} durationInFrames={1} fps={30} width={1080} height={940} />
     </>
   );
 };

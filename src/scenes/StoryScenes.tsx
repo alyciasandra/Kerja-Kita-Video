@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
-import { Character } from "../components/Character";
-import { Desk, RoomBack } from "../components/Room";
+import { Sticker } from "../components/Sticker";
+import { RoomBack } from "../components/Room";
 import { Headline, Sub } from "../components/AnimatedText";
 import { GlowStage } from "../components/Backgrounds";
 import { Phone } from "../components/Phone";
@@ -23,14 +23,6 @@ const World: React.FC<{ dolly: number; orbit: number; pitch?: number; children: 
   <AbsoluteFill style={{ perspective: P, perspectiveOrigin: "50% 46%", overflow: "hidden" }}>
     <AbsoluteFill style={{ transformStyle: "preserve-3d", transform: `translateZ(${dolly}px) rotateY(${orbit}deg) rotateX(${pitch}deg)` }}>{children}</AbsoluteFill>
   </AbsoluteFill>
-);
-
-/** Desk chair back, seen behind her. */
-const Chair: React.FC = () => (
-  <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-    <rect x="290" y="1010" width="500" height="460" rx="80" fill="#4A3D5E" />
-    <rect x="320" y="1040" width="440" height="400" rx="66" fill="#5C4C74" />
-  </svg>
 );
 
 /** Out-of-focus foreground: plant leaves + string-light bokeh (no blur filter, soft gradients only). */
@@ -72,53 +64,89 @@ const Foreground: React.FC<{ o?: number }> = ({ o = 1 }) => {
 /* ------------------------------------------------------------------ */
 /* SCENE 1 — OPENING (VO 0.00–4.93)                                    */
 /* ------------------------------------------------------------------ */
+const Floor: React.FC = () => (
+  <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+    <defs>
+      <linearGradient id="floorg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#CBAE88" />
+        <stop offset="1" stopColor="#A9875F" />
+      </linearGradient>
+    </defs>
+    <rect x="0" y="1440" width="1080" height="480" fill="url(#floorg)" />
+    <rect x="0" y="1430" width="1080" height="16" fill="#F4EBDD" />
+    {[0, 1, 2, 3, 4].map((i) => (
+      <path key={i} d={`M0 ${1500 + i * 90} H1080`} stroke="#9C7B55" strokeWidth="3" opacity={0.35} />
+    ))}
+  </svg>
+);
+
 export const OpeningScene: React.FC = () => {
-  const f = useCurrentFrame();
   const { dur } = scene("opening");
-  const dolly = lerp(f, [0, dur], [-40, 190], easeInOut);
-  const orbit = lerp(f, [0, dur], [-5, 3], easeInOut);
-  const pitch = lerp(f, [0, dur], [2, -1], easeInOut);
   const own = voLocal("opening", 3.2); // "...penghasilan sendiri?"
+  const x = own - 6;
   return (
-    <Edge dur={dur} fin={1} fout={8}>
+    <>
+      <Sequence durationInFrames={own + 2} layout="absolute-fill">
+        <OpeningWide dur={dur} />
+      </Sequence>
+      <Sequence from={x} durationInFrames={dur - x} layout="absolute-fill">
+        <OpeningClose dur={dur - x} />
+      </Sequence>
+    </>
+  );
+};
+
+/** Wide 2.5D shot: wall, headline, her (full body), foreground, each at its own depth. */
+const OpeningWide: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useCurrentFrame();
+  const dolly = lerp(f, [0, dur], [-60, 260], easeInOut);
+  const orbit = lerp(f, [0, dur], [-6, 4], easeInOut);
+  const pitch = lerp(f, [0, dur], [2, -1], easeInOut);
+  return (
+    <AbsoluteFill>
       <World dolly={dolly} orbit={orbit} pitch={pitch}>
-        {/* background: the room wall, with the headline painted into the space above her */}
-        <Layer z={-700} extra={1.08}>
-          <RoomBack />
+        <Layer z={-700} extra={1.1}>
+          <RoomBack>
+            <Floor />
+          </RoomBack>
         </Layer>
-        {/* headline hangs in the space between wall and character: own depth, own parallax */}
-        <Layer z={-420}>
-          <div style={{ position: "absolute", left: 140, top: 200, width: 800, height: 460, background: `radial-gradient(closest-side, ${C.cream}f2, ${C.cream}00)` }} />
-          <AbsoluteFill style={{ top: 300, height: 300, alignItems: "center" }}>
-            <Headline text="In this | *economy...*" start={12} end={dur + 30} size={92} color={C.ink} accentColor={C.violet} anim="rise" />
+        <Layer z={-430}>
+          <div style={{ position: "absolute", left: 20, top: 440, width: 640, height: 520, background: `radial-gradient(closest-side, ${C.cream}f0, ${C.cream}00)` }} />
+          <AbsoluteFill style={{ top: 560, height: 300, paddingLeft: 90 }}>
+            <Headline text="In this | *economy...*" start={12} end={9999} size={104} color={C.ink} accentColor={C.violet} align="left" anim="rise" />
           </AbsoluteFill>
         </Layer>
-        <Layer z={-300} extra={1.02}>
-          <Chair />
-          <div style={{ position: "absolute", left: 150, top: 640, width: 780, height: 1014 }}>
-            <Character
-              expression={f > own ? "curious" : "focus"}
-              pose="laptop"
-              lookY={0.75}
-              lookX={Math.sin(f / 16) * 0.45}
-              tilt={f > own ? 4 : 0}
-              screenGlow={0.45}
-              seed={1}
-              style={{ width: "100%", height: "100%" }}
-            />
-          </div>
+        <Layer z={-240}>
+          {/* contact shadow on the floor */}
+          <div style={{ position: "absolute", left: 600, top: 1655, width: 400, height: 70, borderRadius: "50%", background: "radial-gradient(closest-side, rgba(60,35,20,.35), rgba(60,35,20,0))" }} />
+          <Sticker pose="stand" width={432} left={590} bottom={210} seed={1} style={{ rotate: `${lerp(f, [0, dur], [3, -2], easeInOut)}deg` }} />
         </Layer>
-        <Layer z={0} extra={1.06}>
-          <Desk screenLight={0.7} />
-        </Layer>
-        <Layer z={300}>
+        <Layer z={320}>
           <Foreground />
         </Layer>
       </World>
-      {/* small supporting line, enters from the right on "penghasilan sendiri" */}
-      <div style={{ position: "absolute", right: 90, top: 1560, width: 560, textAlign: "right" }}>
-        <Sub text="your own income, at your own pace." start={own} end={dur + 20} from="right" size={44} italic color={C.deep} />
-      </div>
+    </AbsoluteFill>
+  );
+};
+
+/** Punch-in on "penghasilan sendiri": she daydreams. */
+const OpeningClose: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useCurrentFrame();
+  const i = prog(f, 0, 8, easeInOut);
+  return (
+    <Edge dur={dur} fin={1} fout={8}>
+      <AbsoluteFill style={{ opacity: i }}>
+        <AbsoluteFill style={{ scale: "1.35", filter: "blur(10px)", transformOrigin: "70% 40%" }}>
+          <RoomBack />
+        </AbsoluteFill>
+        <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1.04, 1.1], easeInOut)}`, transformOrigin: "50% 100%" }}>
+          <Sticker pose="dreamy" width={1060} left={20} bottom={-20} seed={2} />
+        </AbsoluteFill>
+        <div style={{ position: "absolute", left: 90, top: 300, width: 700 }}>
+          <Sub text="your own income," start={4} end={9999} from="left" size={66} italic color={C.deep} />
+          <Sub text="at your own pace." start={12} end={9999} from="left" size={66} italic color={C.violet} />
+        </div>
+      </AbsoluteFill>
     </Edge>
   );
 };
@@ -377,9 +405,9 @@ const StruggleB: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
       <AbsoluteFill style={{ scale: "1.18", filter: "blur(10px)" }}>
         <RoomBack dim={0.12} />
       </AbsoluteFill>
-      <div style={{ position: "absolute", left: -60, top: lerp(f, [0, dur], [720, 690], easeInOut), width: 1200, height: 1560 }}>
-        <Character expression={f > farAt ? "frustrated" : "worried"} pose="headHand" lookX={-0.3} lookY={0.05} tilt={-5} seed={4} style={{ width: "100%", height: "100%" }} />
-      </div>
+      <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1, 1.05], easeInOut)}`, transformOrigin: "50% 100%" }}>
+        <Sticker pose="pout" width={1000} left={60} bottom={-30} seed={4} />
+      </AbsoluteFill>
       <ProblemCard at={clashAt - 4} x={60} y={250} w={470} rot={-3} from={-1}>
         <ScheduleClash at={clashAt - 4} />
       </ProblemCard>
@@ -399,15 +427,15 @@ const StruggleC: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
         <RoomBack dim={0.2} />
       </AbsoluteFill>
       {/* close-up: overthinking */}
-      <div style={{ position: "absolute", left: -330, top: lerp(f, [0, dur], [560, 520], easeInOut), width: 1740, height: 2262 }}>
-        <Character expression="confused" pose="chin" lookX={0.5} lookY={-0.4} tilt={6} seed={6} style={{ width: "100%", height: "100%" }} />
-      </div>
-      <ProblemCard at={infoAt + 2} x={60} y={600} w={440} rot={-4} from={-1}>
+      <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1.02, 1.1], easeInOut)}`, transformOrigin: "60% 100%" }}>
+        <Sticker pose="think" width={1140} left={-20} bottom={-30} seed={6} />
+      </AbsoluteFill>
+      <ProblemCard at={infoAt + 2} x={60} y={520} w={430} rot={-4} from={-1}>
         <Unclear />
       </ProblemCard>
-      <Question x={560} y={600} at={infoAt + 20} size={150} />
-      <Question x={860} y={520} at={infoAt + 30} size={110} />
-      <Question x={90} y={1060} at={infoAt + 40} size={90} />
+      <Question x={880} y={600} at={infoAt + 20} size={150} />
+      <Question x={560} y={560} at={infoAt + 30} size={100} />
+      <Question x={940} y={960} at={infoAt + 40} size={90} />
       <AbsoluteFill style={{ top: 210, height: 320, paddingLeft: 80, paddingRight: 80 }}>
         <Headline text="Not enough | *clarity.*" start={infoAt + 14} end={dur + 20} size={110} color={C.ink} accentColor={C.violet} align="right" anim="rise" />
       </AbsoluteFill>
@@ -462,20 +490,12 @@ const DiscoveryA: React.FC<{ cut: number }> = ({ cut }) => {
     <Edge dur={cut} fin={3} fout={6}>
       <AbsoluteFill style={{ scale: `${lerp(f, [0, cut], [1.08, 1.2], easeInOut)}`, transformOrigin: "540px 860px" }}>
         <RoomBack dim={dim} />
-        <div style={{ position: "absolute", left: 100, top: 560, width: 880, height: 1144 }}>
-          <Character
-            expression={f < wait ? "neutral" : f < whatIf ? "shocked" : "curious"}
-            pose="phone"
-            lookX={0.45}
-            lookY={0.65}
-            screenGlow={glow}
-            tilt={lerp(f, [wait, wait + 12, whatIf, whatIf + 20], [0, -3, -3, 4], easeInOut)}
-            seed={7}
-            style={{ width: "100%", height: "100%" }}
-          />
-        </div>
-        <AbsoluteFill style={{ background: `radial-gradient(30% 18% at 64% 64%, rgba(167,139,250,${0.75 * glow}) 0%, rgba(124,58,237,${0.3 * glow}) 45%, transparent 75%)`, mixBlendMode: "screen" }} />
+        <Sticker pose="think" width={1080} left={0} bottom={-30} seed={7} until={wait - 1} />
+        <Sticker pose="shocked" width={1000} left={40} bottom={-30} seed={7} at={wait - 1} until={whatIf + 2} />
+        <Sticker pose="idea" width={940} left={70} bottom={-30} seed={8} at={whatIf + 2} />
       </AbsoluteFill>
+      {/* light from the notification, top of frame */}
+      <AbsoluteFill style={{ background: `radial-gradient(60% 20% at 50% 12%, rgba(196,181,253,${0.55 * glow}) 0%, transparent 80%)`, mixBlendMode: "screen" }} />
       {/* push notification at the top of the screen, like a real phone; copy taken from the app hero */}
       <div
         style={{
@@ -523,9 +543,6 @@ const DiscoveryB: React.FC<{ dur: number }> = ({ dur }) => {
           <Wordmark size={170} color="#fff" accent={C.lavender} />
         </div>
       </AbsoluteFill>
-      <div style={{ position: "absolute", left: -30, top: 1140, rotate: "-8deg", opacity: prog(g, 20, 14), translate: `${(1 - prog(g, 20, 26)) * -200}px ${Math.sin(g / 18) * 8}px` }}>
-        <UICard src="e_card_0" width={390} />
-      </div>
       <div style={{ position: "absolute", right: -40, top: 860, rotate: "7deg", opacity: prog(g, 26, 14), translate: `${(1 - prog(g, 26, 26)) * 200}px ${Math.cos(g / 20) * 8}px` }}>
         <UICard src="e_safety" width={380} />
       </div>
@@ -536,6 +553,8 @@ const DiscoveryB: React.FC<{ dur: number }> = ({ dur }) => {
           </Phone>
         </div>
       </div>
+      {/* "Kenalan sama KerjaKita!" — she points at the app */}
+      <Sticker pose="point" width={600} left={-150} bottom={-40} seed={3} at={4} style={{ translate: `${(1 - prog(g, 4, 24)) * -200}px 0px` }} />
     </AbsoluteFill>
   );
 };
@@ -553,9 +572,10 @@ export const SolutionScene: React.FC = () => {
     <Edge dur={dur} fin={10} fout={2}>
       <AbsoluteFill style={{ background: `radial-gradient(80% 55% at 75% 38%, ${C.lilac} 0%, ${C.cream} 55%, ${C.beige} 100%)` }} />
       <div style={{ position: "absolute", width: 1100, height: 1100, background: `radial-gradient(closest-side, ${C.lavender}aa, ${C.lavender}00)`, left: 260, top: 160 }} />
-      <div style={{ position: "absolute", left: -160, top: lerp(f, [0, 34], [1200, 1010]), width: 760, height: 988, opacity: 1 - exitP }}>
-        <Character expression={f > fitAt ? "happy" : "excited"} pose="phone" lookX={0.6} lookY={0.3} screenGlow={0.5} tilt={4} seed={9} style={{ width: "100%", height: "100%" }} />
-      </div>
+      <AbsoluteFill style={{ opacity: 1 - exitP, translate: `0px ${(1 - prog(f, 0, 30)) * 300}px` }}>
+        <Sticker pose="peace" width={700} left={-60} bottom={-30} seed={9} until={fitAt} />
+        <Sticker pose="giddy" width={560} left={-10} bottom={-30} seed={9} at={fitAt} />
+      </AbsoluteFill>
       <div style={{ position: "absolute", left: 40, top: 640 + Math.sin(f / 20) * 8, rotate: "-6deg", opacity: prog(f, 26, 14) * (1 - exitP), scale: `${0.85 + 0.15 * prog(f, 26, 24)}` }}>
         <UICard src="e_card_0" width={430} />
       </div>
