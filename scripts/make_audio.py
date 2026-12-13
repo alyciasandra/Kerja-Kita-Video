@@ -207,12 +207,53 @@ def room():
     n=int(SC["discovery"]["from"]/FPS*SR); y=lp_noise(n, 0.015)
     e=np.ones(n); r=int(0.8*SR); e[:r]=np.linspace(0,1,r); e[-r:]=np.linspace(1,0,r)
     return y/np.abs(y).max()*0.12*e
-GEN={k: v for k, v in globals().items() if k in ("whooshSoft","whooshAir","whooshBig","click","tick","pop","bookmark","slide","notif","buzz","error","confirm","shield","typing","riser","sparkle","boom","room")}
-CENTER={"whooshSoft":0.55,"whooshAir":0.6,"whooshBig":0.6,"slide":0.3}
+def marimba(m):
+    f=midi(m); n=int(0.9*SR); tt=np.arange(n)/SR
+    return (np.sin(2*np.pi*f*tt)*np.exp(-tt*6) + 0.35*np.sin(2*np.pi*3.93*f*tt)*np.exp(-tt*28))*np.minimum(1,tt*800)*0.7
+def thump():
+    n=int(0.4*SR); tt=np.arange(n)/SR; f=55+70*np.exp(-tt*25)
+    return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-tt*10)*0.9
+def heartbeat():
+    out=np.zeros(int(0.8*SR)); h=thump()*0.8
+    for st,g in ((0,1.0),(0.22,0.7)):
+        k=int(st*SR); out[k:k+len(h)]+=h[:len(out)-k]*g
+    return out
+def paper():
+    d=0.35; n=int(d*SR); tt=np.arange(n)/SR
+    x=np.diff(np.concatenate([[0],rng.standard_normal(n)]))      # bright, crinkly
+    grain=(rng.random(n)<0.004).astype(float); grain=np.convolve(grain,np.exp(-np.arange(200)/40),mode="same")
+    return (x*0.25+grain*rng.standard_normal(n)*0.6)*np.sin(np.pi*tt/d)**1.5*0.7
+def swipe():
+    d=0.22; n=int(d*SR); tt=np.arange(n)/SR
+    glass=np.sin(2*np.pi*np.cumsum(1800+2200*tt/d)/SR)*np.sin(np.pi*tt/d)**2*0.18
+    return lp_noise(n, 0.35)*np.sin(np.pi*tt/d)**2*0.6 + glass
+def bubble():
+    n=int(0.18*SR); tt=np.arange(n)/SR; f=400+1400*(tt/0.18)**0.6
+    return np.sin(2*np.pi*np.cumsum(f)/SR)*np.sin(np.pi*tt/0.18)*0.6
+def bloom():
+    out=np.zeros(int(1.6*SR))
+    for j,m in enumerate([67,72,76,79,84]):
+        s=marimba(m)*0.7; k=int(j*0.05*SR); out[k:k+len(s)]+=s[:len(out)-k]
+    pad=note(midi(72),1.4,"pad",0.25); out[:len(pad)]+=pad
+    return out
+def tabs():
+    out=np.zeros(int(0.7*SR))
+    for j in range(6):
+        c=click()*rng.uniform(0.4,0.7); k=int((j*0.09+rng.uniform(0,0.02))*SR); out[k:k+len(c)]+=c[:len(out)-k]
+    return out
+def tension():
+    n=int(1.2*SR); tt=np.arange(n)/SR
+    return (np.sin(2*np.pi*73.4*tt)+0.5*np.sin(2*np.pi*110*tt))*np.sin(np.pi*tt/1.2)**2*0.35
+NAMES=("whooshSoft","whooshAir","whooshBig","click","tick","pop","bookmark","slide","notif","buzz","error","confirm","shield","typing","riser","sparkle","boom","room","thump","heartbeat","paper","swipe","bubble","bloom","tabs","tension")
+GEN={k: v for k, v in globals().items() if k in NAMES}
+CENTER={"whooshSoft":0.55,"whooshAir":0.6,"whooshBig":0.6,"slide":0.3,"swipe":0.5,"paper":0.4,"tension":0.5}
 sfx=np.zeros(N); cache={}
 for name, frame, vol in T["sfx"]:
-    if name not in cache or name in ("typing","whooshSoft","whooshAir","slide"): cache[name]=GEN[name]()
-    s=cache[name]
+    if name.startswith("mar:"):            # pitched marimba note, e.g. "mar:72"
+        s=marimba(int(name[4:]))
+    else:
+        if name not in cache or name in ("typing","whooshSoft","whooshAir","slide","paper","swipe","tabs"): cache[name]=GEN[name]()
+        s=cache[name]
     at=frame/FPS - (len(s)/SR*CENTER[name] if name in CENTER else len(s)/SR if name=="riser" else 0)
     put(sfx, s*vol, max(0,at))
 sfx = reverb(sfx, 0.18)
