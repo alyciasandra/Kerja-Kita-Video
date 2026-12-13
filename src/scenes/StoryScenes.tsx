@@ -2,158 +2,171 @@ import React from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import { Character } from "../components/Character";
 import { Desk, RoomBack } from "../components/Room";
-import { Headline } from "../components/AnimatedText";
+import { Headline, Sub } from "../components/AnimatedText";
 import { GlowStage } from "../components/Backgrounds";
 import { Phone } from "../components/Phone";
 import { UICard } from "../components/UICard";
 import { LogoMark, Wordmark } from "../components/Logo";
 import { ease, easeInOut, lerp, pop, prog } from "../components/anim";
-import { useEdges } from "../components/Transitions";
-import { C, jakarta, scene } from "../theme";
-
-const Edge: React.FC<{ dur: number; children: React.ReactNode; fin?: number; fout?: number }> = ({ dur, children, fin, fout }) => {
-  const e = useEdges(dur, fin, fout);
-  return <AbsoluteFill style={{ opacity: e.opacity, scale: `${e.scale}`, filter: e.blur > 0.3 ? `blur(${e.blur}px)` : undefined }}>{children}</AbsoluteFill>;
-};
+import { Edge } from "../components/Transitions";
+import { C, jakarta, scene, serif, voLocal } from "../theme";
 
 /* ------------------------------------------------------------------ */
-/* SCENE 1 — THE REALITY                                               */
+/* 2.5D camera: layers at different depths inside one perspective box  */
 /* ------------------------------------------------------------------ */
-const GenericListing: React.FC<{ title: string; sub: string; x: number; y: number; delay: number; rot: number }> = ({
-  title,
-  sub,
-  x,
-  y,
-  delay,
-  rot,
-}) => {
+const P = 1400;
+/** A full-frame layer pushed to depth z; scale-compensated so it frames 1:1 at rest. */
+const Layer: React.FC<{ z: number; extra?: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ z, extra = 1, children, style }) => (
+  <AbsoluteFill style={{ transform: `translateZ(${z}px) scale(${((P - z) / P) * extra})`, ...style }}>{children}</AbsoluteFill>
+);
+const World: React.FC<{ dolly: number; orbit: number; pitch?: number; children: React.ReactNode }> = ({ dolly, orbit, pitch = 0, children }) => (
+  <AbsoluteFill style={{ perspective: P, perspectiveOrigin: "50% 46%", overflow: "hidden" }}>
+    <AbsoluteFill style={{ transformStyle: "preserve-3d", transform: `translateZ(${dolly}px) rotateY(${orbit}deg) rotateX(${pitch}deg)` }}>{children}</AbsoluteFill>
+  </AbsoluteFill>
+);
+
+/** Desk chair back, seen behind her. */
+const Chair: React.FC = () => (
+  <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+    <rect x="290" y="1010" width="500" height="460" rx="80" fill="#4A3D5E" />
+    <rect x="320" y="1040" width="440" height="400" rx="66" fill="#5C4C74" />
+  </svg>
+);
+
+/** Out-of-focus foreground: plant leaves + string-light bokeh (no blur filter, soft gradients only). */
+const Foreground: React.FC<{ o?: number }> = ({ o = 1 }) => {
   const f = useCurrentFrame();
-  const p = pop(f, delay, 20);
+  const sw = Math.sin(f / 36) * 4;
   return (
-    <div
-      style={{
-        position: "absolute",
-        left: x,
-        top: y + Math.sin((f + delay) / 20) * 8,
-        width: 380,
-        padding: "22px 26px",
-        borderRadius: 24,
-        background: "rgba(255,255,255,.82)",
-        boxShadow: "0 20px 50px rgba(60,40,20,.18)",
-        fontFamily: jakarta,
-        opacity: p,
-        scale: `${0.7 + 0.3 * p}`,
-        rotate: `${rot}deg`,
-      }}
-    >
-      <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-        <div style={{ width: 52, height: 52, borderRadius: 14, background: "#D8D4CC" }} />
-        <div>
-          <div style={{ fontWeight: 700, fontSize: 26, color: C.ink }}>{title}</div>
-          <div style={{ fontSize: 21, color: C.muted }}>{sub}</div>
-        </div>
-      </div>
-      <div style={{ marginTop: 14, height: 12, width: "80%", borderRadius: 6, background: "#E7E2DA" }} />
-      <div style={{ marginTop: 10, height: 12, width: "55%", borderRadius: 6, background: "#E7E2DA" }} />
-    </div>
+    <AbsoluteFill style={{ opacity: o }}>
+      <svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+        <defs>
+          <radialGradient id="bk" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stopColor="#FFE2A8" stopOpacity={0.55} />
+            <stop offset="0.6" stopColor="#FFE2A8" stopOpacity={0.18} />
+            <stop offset="1" stopColor="#FFE2A8" stopOpacity={0} />
+          </radialGradient>
+          <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#4E6B4F" />
+            <stop offset="1" stopColor="#2E4430" />
+          </linearGradient>
+        </defs>
+        <g opacity={0.9} style={{ transformOrigin: "-40px 1900px", rotate: `${sw * 0.4}deg` }}>
+          <path d="M-60 1980 Q60 1660 250 1560 Q170 1760 -20 1990 Z" fill="url(#leaf)" />
+          <path d="M-80 1940 Q-20 1560 120 1380 Q130 1640 -10 1960 Z" fill="url(#leaf)" opacity={0.85} />
+        </g>
+        <path d="M1140 1990 Q1010 1720 860 1660 Q930 1830 1100 2000 Z" fill="url(#leaf)" opacity={0.8} />
+        {[
+          [940, 220, 90],
+          [120, 380, 70],
+          [1010, 900, 60],
+          [60, 1120, 55],
+        ].map(([x, y, r], i) => (
+          <circle key={i} cx={x} cy={y + Math.sin(f / 40 + i) * 6} r={r} fill="url(#bk)" />
+        ))}
+      </svg>
+    </AbsoluteFill>
   );
 };
 
+/* ------------------------------------------------------------------ */
+/* SCENE 1 — OPENING (VO 0.00–4.93)                                    */
+/* ------------------------------------------------------------------ */
 export const OpeningScene: React.FC = () => {
   const f = useCurrentFrame();
   const { dur } = scene("opening");
-  const push = lerp(f, [0, dur], [1, 1.13], easeInOut);
-  const worried = f > 120;
+  const dolly = lerp(f, [0, dur], [-40, 190], easeInOut);
+  const orbit = lerp(f, [0, dur], [-5, 3], easeInOut);
+  const pitch = lerp(f, [0, dur], [2, -1], easeInOut);
+  const own = voLocal("opening", 3.2); // "...penghasilan sendiri?"
   return (
-    <Edge dur={dur} fin={1}>
-      <AbsoluteFill style={{ scale: `${push}`, transformOrigin: "540px 900px" }}>
-        <AbsoluteFill style={{ translate: `${lerp(f, [0, dur], [0, -20])}px 0px` }}>
+    <Edge dur={dur} fin={1} fout={8}>
+      <World dolly={dolly} orbit={orbit} pitch={pitch}>
+        {/* background: the room wall, with the headline painted into the space above her */}
+        <Layer z={-700} extra={1.08}>
           <RoomBack />
-        </AbsoluteFill>
-        <div style={{ position: "absolute", left: 160, top: 560, width: 760, height: 988 }}>
-          <Character
-            expression={worried ? "worried" : "neutral"}
-            pose="laptop"
-            lookY={0.75}
-            lookX={Math.sin(f / 14) * 0.5}
-            tilt={worried ? -3 : 0}
-            screenGlow={0.45}
-            seed={1}
-            style={{ width: "100%", height: "100%" }}
-          />
-        </div>
-        <AbsoluteFill style={{ translate: `${lerp(f, [0, dur], [0, 24])}px ${lerp(f, [0, dur], [0, 10])}px` }}>
+        </Layer>
+        {/* headline hangs in the space between wall and character: own depth, own parallax */}
+        <Layer z={-420}>
+          <div style={{ position: "absolute", left: 140, top: 200, width: 800, height: 460, background: `radial-gradient(closest-side, ${C.cream}f2, ${C.cream}00)` }} />
+          <AbsoluteFill style={{ top: 300, height: 300, alignItems: "center" }}>
+            <Headline text="In this | *economy...*" start={12} end={dur + 30} size={92} color={C.ink} accentColor={C.violet} anim="rise" />
+          </AbsoluteFill>
+        </Layer>
+        <Layer z={-300} extra={1.02}>
+          <Chair />
+          <div style={{ position: "absolute", left: 150, top: 640, width: 780, height: 1014 }}>
+            <Character
+              expression={f > own ? "curious" : "focus"}
+              pose="laptop"
+              lookY={0.75}
+              lookX={Math.sin(f / 16) * 0.45}
+              tilt={f > own ? 4 : 0}
+              screenGlow={0.45}
+              seed={1}
+              style={{ width: "100%", height: "100%" }}
+            />
+          </div>
+        </Layer>
+        <Layer z={0} extra={1.06}>
           <Desk screenLight={0.7} />
-        </AbsoluteFill>
-        <GenericListing title="Lowongan part-time" sub="Gaji: nego?" x={40} y={640} delay={50} rot={-4} />
-        <GenericListing title="Dicari staf" sub="Jadwal: menyesuaikan?" x={660} y={860} delay={78} rot={5} />
-        <GenericListing title="Info loker grup" sub="128 pesan belum dibaca" x={60} y={930} delay={106} rot={3} />
-      </AbsoluteFill>
-      <AbsoluteFill style={{ top: 190, height: 400 }}>
-        <Headline text="IN THIS *ECONOMY*..." start={14} end={dur + 20} size={88} color={C.ink} accentColor={C.p} />
-      </AbsoluteFill>
+        </Layer>
+        <Layer z={300}>
+          <Foreground />
+        </Layer>
+      </World>
+      {/* small supporting line, enters from the right on "penghasilan sendiri" */}
+      <div style={{ position: "absolute", right: 90, top: 1560, width: 560, textAlign: "right" }}>
+        <Sub text="your own income, at your own pace." start={own} end={dur + 20} from="right" size={44} italic color={C.deep} />
+      </div>
     </Edge>
   );
 };
 
 /* ------------------------------------------------------------------ */
-/* SCENE 2 — THE STRUGGLE                                              */
+/* SCENE 2 — THE STRUGGLE (VO 5.12–15.33)                              */
 /* ------------------------------------------------------------------ */
 const WarnTag: React.FC<{ text: string; at: number; tone?: "er" | "wr" }> = ({ text, at, tone = "er" }) => {
   const f = useCurrentFrame();
   const p = pop(f, at, 14);
-  const col = tone === "er" ? C.er : "#E8900B";
+  const col = tone === "er" ? C.er : "#D9820B";
   return (
-    <div
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "8px 16px",
-        borderRadius: 999,
-        background: `${col}1f`,
-        color: col,
-        fontWeight: 700,
-        fontSize: 22,
-        scale: `${p}`,
-        opacity: p,
-        marginTop: 12,
-      }}
-    >
+    <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 16px", borderRadius: 999, background: `${col}1f`, color: col, fontWeight: 700, fontSize: 22, scale: `${p}`, opacity: Math.min(1, p), marginTop: 12 }}>
       <span style={{ fontSize: 22 }}>!</span>
       {text}
     </div>
   );
 };
 
+/** Generic job-board chaos (not KerjaKita): many tabs, vague listings. */
 const MessyBrowser: React.FC = () => {
   const f = useCurrentFrame();
   const tabs = ["Loker Semarang", "Info Part Time", "Grup Loker", "Lowongan 2026", "Loker Mhs", "Kerja Sampingan"];
   const listings = [
-    ["Staff Toko", "Gaji tidak dicantumkan", 18, "wr"],
-    ["Crew Cafe", "Jadwal bentrok kuliah", 30, "er"],
-    ["Admin", "Lokasi tidak jelas", 42, "wr"],
-    ["Freelance", "Kontak perekrut tidak ada", 54, "er"],
+    ["Staff Toko", "Gaji tidak dicantumkan", 14, "wr"],
+    ["Crew Cafe", "Jam kerja tidak jelas", 26, "er"],
+    ["Admin", "Lokasi tidak jelas", 38, "wr"],
+    ["Freelance", "Kontak perekrut tidak ada", 50, "er"],
   ] as const;
   return (
     <div
       style={{
         position: "absolute",
-        left: 40,
-        top: 520,
-        width: 1000,
-        height: 900,
+        left: 50,
+        top: 360,
+        width: 980,
+        height: 860,
         borderRadius: 28,
         background: "#F4F2EE",
-        boxShadow: "0 40px 100px rgba(40,25,10,.35)",
+        boxShadow: "0 40px 100px rgba(40,25,10,.3)",
         overflow: "hidden",
         fontFamily: jakarta,
-        rotate: `${lerp(f, [0, 110], [-2, 1])}deg`,
+        rotate: `${lerp(f, [0, 110], [-2.5, 0.5], easeInOut)}deg`,
       }}
     >
       <div style={{ display: "flex", gap: 6, padding: "18px 18px 0", background: "#E2DED6" }}>
         {tabs.map((t, i) => {
-          const p = prog(f, i * 5, 10);
+          const p = prog(f, i * 4, 12);
           return (
             <div
               key={t}
@@ -179,20 +192,10 @@ const MessyBrowser: React.FC = () => {
         })}
       </div>
       <div style={{ padding: 30, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
-        {listings.map(([t, w, at, tone], i) => {
-          const p = pop(f, at - 10, 16);
+        {listings.map(([t, w, at, tone]) => {
+          const p = pop(f, at - 10, 18);
           return (
-            <div
-              key={t}
-              style={{
-                background: "#fff",
-                borderRadius: 22,
-                padding: 24,
-                opacity: p,
-                scale: `${0.85 + 0.15 * p}`,
-                translate: `${Math.sin(f / 6 + i) * (f > 60 ? 2 : 0)}px 0px`,
-              }}
-            >
+            <div key={t} style={{ background: "#fff", borderRadius: 22, padding: 24, opacity: Math.min(1, p), scale: `${0.88 + 0.12 * p}` }}>
               <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
                 <div style={{ width: 54, height: 54, borderRadius: 14, background: "#DDD8CF" }} />
                 <div style={{ fontWeight: 700, fontSize: 28, color: C.ink }}>{t}</div>
@@ -204,327 +207,377 @@ const MessyBrowser: React.FC = () => {
           );
         })}
       </div>
-      {/* mini calendar conflict */}
-      <div style={{ margin: "6px 30px", padding: 24, background: "#fff", borderRadius: 22, display: "flex", gap: 12, alignItems: "center" }}>
-        {["Sen", "Sel", "Rab", "Kam", "Jum"].map((d, i) => {
-          const clash = i === 2 && f > 78;
-          return (
-            <div
-              key={d}
-              style={{
-                flex: 1,
-                textAlign: "center",
-                padding: "16px 0",
-                borderRadius: 16,
-                fontWeight: 700,
-                fontSize: 24,
-                background: clash ? `${C.er}22` : "#F1EEE8",
-                color: clash ? C.er : C.muted,
-                outline: clash ? `3px solid ${C.er}` : "none",
-                scale: clash ? `${1 + 0.06 * Math.sin(f / 3)}` : "1",
-              }}
-            >
-              {d}
-              <div style={{ fontSize: 17, fontWeight: 600 }}>{clash ? "Bentrok!" : "Kuliah"}</div>
-            </div>
-          );
-        })}
+      <div style={{ margin: "0 30px", display: "flex", flexDirection: "column", gap: 14 }}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{ height: 70, borderRadius: 18, background: "#fff", opacity: prog(f, 60 + i * 6, 12) }} />
+        ))}
       </div>
     </div>
   );
 };
 
-const Bubble: React.FC<{ text: string; x: number; y: number; at: number }> = ({ text, x, y, at }) => {
+/** Problem card used on the VO beats (schedule clash, distance, unclear info). */
+const ProblemCard: React.FC<{ at: number; x: number; y: number; w: number; rot: number; from: -1 | 1; children: React.ReactNode }> = ({ at, x, y, w, rot, from, children }) => {
   const f = useCurrentFrame();
-  const p = pop(f, at, 16);
+  const p = prog(f, at, 24);
   return (
     <div
       style={{
         position: "absolute",
         left: x,
-        top: y + Math.sin((f + at) / 12) * 10,
-        padding: "16px 24px",
-        borderRadius: 22,
+        top: y + Math.sin((f + at) / 34) * 6,
+        width: w,
+        padding: 28,
+        borderRadius: 30,
         background: "#fff",
-        boxShadow: "0 18px 40px rgba(20,19,43,.22)",
+        boxShadow: "0 26px 60px rgba(46,16,101,.18)",
         fontFamily: jakarta,
-        fontWeight: 700,
-        fontSize: 30,
-        color: C.ink,
         opacity: p,
-        scale: `${p}`,
-        display: "flex",
-        alignItems: "center",
-        gap: 12,
+        translate: `${(1 - p) * 120 * from}px 0px`,
+        rotate: `${rot * p}deg`,
       }}
     >
-      <span style={{ width: 14, height: 14, borderRadius: 99, background: C.er, display: "inline-block" }} />
-      {text}
+      {children}
     </div>
   );
 };
 
-export const StruggleScene: React.FC = () => {
+const ScheduleClash: React.FC<{ at: number }> = ({ at }) => {
   const f = useCurrentFrame();
-  const { dur } = scene("struggle");
-  const cut = 110;
+  const clash = prog(f, at + 14, 16);
   return (
-    <Edge dur={dur}>
-      {f < cut ? (
-        <AbsoluteFill>
-          <AbsoluteFill style={{ filter: "blur(14px)", scale: "1.3" }}>
-            <RoomBack dim={0.1} />
-          </AbsoluteFill>
-          <AbsoluteFill style={{ scale: `${lerp(f, [0, cut], [1.02, 1.1])}` }}>
-            <MessyBrowser />
-          </AbsoluteFill>
-          <AbsoluteFill style={{ top: 200, height: 300 }}>
-            <Headline text="Too many *options.*" start={6} end={cut + 4} size={100} color={C.ink} accentColor={C.er} />
-          </AbsoluteFill>
-        </AbsoluteFill>
-      ) : (
-        <AbsoluteFill>
-          <AbsoluteFill style={{ filter: "blur(10px)", scale: "1.25" }}>
-            <RoomBack dim={0.18} />
-          </AbsoluteFill>
-          <div
-            style={{
-              position: "absolute",
-              left: -170,
-              top: lerp(f, [cut, dur], [430, 400]),
-              width: 1420,
-              height: 1846,
-              scale: `${lerp(f, [cut, dur], [1, 1.05])}`,
-            }}
-          >
-            <Character expression="worried" pose="headHand" lookX={-0.4} lookY={0.1} tilt={-5} seed={4} style={{ width: "100%", height: "100%" }} />
+    <div>
+      <div style={{ fontSize: 22, fontWeight: 700, color: C.muted, letterSpacing: ".08em" }}>RABU</div>
+      <div style={{ position: "relative", height: 210, marginTop: 14 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} style={{ position: "absolute", left: 0, right: 0, top: i * 56, borderTop: "2px dashed #EEE8F7" }}>
+            <span style={{ fontSize: 17, color: C.muted }}>{["13.00", "14.00", "15.00", "16.00"][i]}</span>
           </div>
-          <Bubble text="12 tab terbuka" x={60} y={560} at={cut + 14} />
-          <Bubble text="Jadwal bentrok!" x={600} y={640} at={cut + 26} />
-          <Bubble text="Gaji: ?" x={720} y={1000} at={cut + 38} />
-          <Bubble text="Lokasi: ?" x={40} y={1080} at={cut + 48} />
-          <AbsoluteFill style={{ top: 200, height: 300 }}>
-            <Headline text="Not enough *clarity.*" start={cut + 4} end={dur + 20} size={100} color={C.ink} accentColor={C.p} />
-          </AbsoluteFill>
-        </AbsoluteFill>
-      )}
-    </Edge>
+        ))}
+        <div style={{ position: "absolute", left: 80, right: 10, top: 10, height: 120, borderRadius: 16, background: C.lilac, border: `2px solid ${C.lavender}`, padding: "12px 16px", fontWeight: 700, fontSize: 24, color: C.deep }}>
+          Kuliah
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            left: 120,
+            right: -10,
+            top: 72,
+            height: 120,
+            borderRadius: 16,
+            background: `${C.er}18`,
+            border: `2px solid ${C.er}`,
+            padding: "12px 16px",
+            fontWeight: 700,
+            fontSize: 24,
+            color: C.er,
+            translate: `${(1 - clash) * 260}px 0px`,
+            opacity: clash,
+          }}
+        >
+          Shift kerja
+        </div>
+      </div>
+    </div>
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* SCENE 3 — THE DISCOVERY                                             */
-/* ------------------------------------------------------------------ */
-export const SplashScreen: React.FC<{ start: number }> = ({ start }) => {
+const Distance: React.FC<{ at: number }> = ({ at }) => {
   const f = useCurrentFrame();
-  const m = pop(f, start, 22);
-  const w = prog(f, start + 14, 22);
+  const d = prog(f, at + 6, 40, easeInOut);
+  const len = 560;
   return (
-    <AbsoluteFill
-      style={{
-        background: `radial-gradient(90% 60% at 50% 40%, ${C.p2} 0%, ${C.p} 45%, ${C.deep} 100%)`,
-        justifyContent: "center",
-        alignItems: "center",
-        flexDirection: "column",
-        gap: 26,
-      }}
-    >
-      <div style={{ scale: `${m}`, rotate: `${(1 - m) * -40}deg`, filter: `drop-shadow(0 20px 40px rgba(0,0,0,.35))` }}>
-        <LogoMark size={150} id="splash" />
+    <div>
+      <svg viewBox="0 0 400 200" style={{ width: "100%", display: "block" }}>
+        <rect width="400" height="200" rx="18" fill="#F4F1FA" />
+        <path d="M0 130 H400 M120 0 V200 M300 0 V200 M0 60 Q200 80 400 40" stroke="#E4DDF2" strokeWidth="10" fill="none" />
+        <path d="M40 160 Q120 150 160 100 T300 70 T370 30" stroke={C.violet} strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - d)} />
+        <circle cx="40" cy="160" r="10" fill={C.deep} />
+        <g opacity={d > 0.95 ? 1 : 0}>
+          <path d="M370 30 c-12 0 -20 9 -20 20 c0 14 20 32 20 32 s20 -18 20 -32 c0 -11 -8 -20 -20 -20 z" fill={C.er} transform="translate(0 -40)" />
+        </g>
+      </svg>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontWeight: 800, fontSize: 30, color: C.ink }}>
+        <span>{(d * 18).toFixed(1)} km</span>
+        <span style={{ color: C.er, fontWeight: 700, fontSize: 24 }}>± 55 menit</span>
       </div>
-      <div style={{ opacity: w, translate: `0px ${(1 - w) * 20}px` }}>
-        <Wordmark size={60} color="#fff" accent="#FFD2C2" />
-      </div>
-    </AbsoluteFill>
+    </div>
   );
 };
 
-const CUT3 = 96;
-export const DiscoveryScene: React.FC = () => {
-  const { dur } = scene("discovery");
+const Unclear: React.FC = () => (
+  <div>
+    <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+      <div style={{ width: 54, height: 54, borderRadius: 14, background: "#DDD8CF" }} />
+      <div style={{ fontWeight: 800, fontSize: 28, color: C.ink }}>Dicari Staf</div>
+    </div>
+    {[
+      ["Gaji", "nego?"],
+      ["Jadwal", "menyesuaikan?"],
+      ["Perusahaan", "—"],
+    ].map(([k, v]) => (
+      <div key={k} style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontSize: 24 }}>
+        <span style={{ color: C.muted }}>{k}</span>
+        <span style={{ fontWeight: 700, color: "#D9820B" }}>{v}</span>
+      </div>
+    ))}
+  </div>
+);
+
+const Question: React.FC<{ x: number; y: number; at: number; size: number }> = ({ x, y, at, size }) => {
+  const f = useCurrentFrame();
+  const p = pop(f, at, 20);
+  return (
+    <div style={{ position: "absolute", left: x, top: y + Math.sin((f + at) / 20) * 8, fontFamily: serif, fontStyle: "italic", fontSize: size, color: C.violet, opacity: Math.min(1, p), scale: `${p}` }}>?</div>
+  );
+};
+
+export const StruggleScene: React.FC = () => {
+  const { dur } = scene("struggle");
+  const A = 106; // browser chaos ("Tapi, cari kerja part-time itu nggak selalu gampang.")
+  const B = 212; // problems: clash, distance → then close-up on "informasi ... bikin bingung"
   return (
     <>
-      <Sequence durationInFrames={CUT3} layout="absolute-fill">
-        <DiscoveryA />
+      <Sequence durationInFrames={A} layout="absolute-fill">
+        <StruggleA dur={A} />
       </Sequence>
-      <Sequence from={CUT3} durationInFrames={dur - CUT3} layout="absolute-fill">
-        <DiscoveryB />
+      <Sequence from={A} durationInFrames={B - A} layout="absolute-fill">
+        <StruggleB dur={B - A} off={A} />
+      </Sequence>
+      <Sequence from={B} durationInFrames={dur - B} layout="absolute-fill">
+        <StruggleC dur={dur - B} off={B} />
       </Sequence>
     </>
   );
 };
 
-const DiscoveryA: React.FC = () => {
+const StruggleA: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useCurrentFrame();
-  const cut = CUT3;
-  const dim = lerp(f, [0, 60], [0.05, 0.72]);
-  const glow = lerp(f, [10, 70], [0, 1]);
-  {
-    return (
-      <Edge dur={cut} fout={6}>
-        <AbsoluteFill style={{ scale: `${lerp(f, [0, cut], [1.08, 1.2])}`, transformOrigin: "540px 900px" }}>
-          <RoomBack dim={dim} />
-          <div style={{ position: "absolute", left: 100, top: 520, width: 880, height: 1144 }}>
-            <Character expression={f > 34 ? "curious" : "neutral"} pose="phone" lookX={0.45} lookY={0.65} screenGlow={glow} tilt={3} seed={7} style={{ width: "100%", height: "100%" }} />
-          </div>
-          {/* phone light */}
-          <AbsoluteFill
-            style={{
-              background: `radial-gradient(30% 18% at 66% 62%, rgba(138,99,255,${0.75 * glow}) 0%, rgba(91,61,245,${0.3 * glow}) 45%, transparent 75%)`,
-              mixBlendMode: "screen",
-            }}
-          />
-        </AbsoluteFill>
-        {/* push notification (copy taken from the app hero) */}
-        <div
-          style={{
-            position: "absolute",
-            left: 70,
-            right: 70,
-            top: lerp(f, [22, 40], [-200, 560], ease),
-            padding: "26px 30px",
-            borderRadius: 34,
-            background: "rgba(255,255,255,.92)",
-            boxShadow: "0 30px 70px rgba(0,0,0,.35)",
-            display: "flex",
-            gap: 22,
-            alignItems: "center",
-            fontFamily: jakarta,
-            opacity: 1 - prog(f, 80, 12),
-          }}
-        >
-          <LogoMark size={86} id="notif" />
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 30, color: C.ink }}>KerjaKita</div>
-            <div style={{ fontSize: 28, color: C.muted, lineHeight: 1.3 }}>Temukan pekerjaan yang sesuai dengan waktumu.</div>
-          </div>
-        </div>
-        <AbsoluteFill style={{ top: 210, height: 300 }}>
-          <Headline text="THERE'S A *BETTER* WAY." start={30} end={cut + 4} size={82} color="#fff" accentColor="#B9A8FF" />
-        </AbsoluteFill>
-      </Edge>
-    );
-  }
+  return (
+    <Edge dur={dur} fin={8} fout={6}>
+      <AbsoluteFill style={{ scale: "1.25", filter: "blur(12px)" }}>
+        <RoomBack dim={0.08} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ scale: `${lerp(f, [0, dur], [1.0, 1.08], easeInOut)}`, transformOrigin: "50% 40%" }}>
+        <MessyBrowser />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ top: 1300, height: 360, paddingLeft: 80, paddingRight: 80 }}>
+        <Headline text="Too many | *options.*" start={8} end={dur + 14} size={118} color={C.ink} accentColor={C.er} align="left" anim="slide" dir={-1} stagger={5} />
+      </AbsoluteFill>
+    </Edge>
+  );
 };
 
-const DiscoveryB: React.FC = () => {
-  const g = useCurrentFrame();
-  const { dur } = scene("discovery");
-  const cut = CUT3;
-  const inP = prog(g, 0, 40, ease);
+const StruggleB: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
+  const f = useCurrentFrame();
+  const clashAt = voLocal("struggle", 8.9) - off;
+  const farAt = voLocal("struggle", 10.5) - off;
   return (
-    <Edge dur={dur - cut} fin={6}>
-      <AbsoluteFill style={{ translate: "0px 0px" }}>
-        <GlowStage y={52} intensity={lerp(g, [0, 30], [0.3, 1])} />
-        {/* floating real UI around the phone */}
-        <div style={{ position: "absolute", left: -40, top: 1010, rotate: "-9deg", opacity: prog(g, 34, 16), translate: `${(1 - prog(g, 34, 26)) * -200}px ${Math.sin(g / 16) * 10}px` }}>
-          <UICard src="e_card_0" width={400} />
-        </div>
-        <div style={{ position: "absolute", right: -50, top: 700, rotate: "8deg", opacity: prog(g, 44, 16), translate: `${(1 - prog(g, 44, 26)) * 200}px ${Math.cos(g / 18) * 10}px` }}>
-          <UICard src="e_safety" width={400} />
-        </div>
-        <div
-          style={{
-            position: "absolute",
-            left: 540 - 230,
-            top: 560,
-            perspective: 1600,
-          }}
-        >
-          <div
-            style={{
-              transform: `translateY(${(1 - inP) * 900}px) rotateX(${(1 - inP) * 50 + 6}deg) rotateY(${(1 - inP) * -35 + Math.sin(g / 30) * 4}deg) rotateZ(${(1 - inP) * 18}deg)`,
-              transformStyle: "preserve-3d",
-            }}
-          >
-            <Phone width={460} glow={1}>
-              <SplashScreen start={18} />
-            </Phone>
-          </div>
-        </div>
-        <AbsoluteFill style={{ top: 200, height: 300 }}>
-          <Headline text="MEET *KERJAKITA*" start={20} end={dur - cut + 20} size={104} color="#fff" accentColor="#C9BBFF" />
-        </AbsoluteFill>
+    <Edge dur={dur} fin={6} fout={6}>
+      <AbsoluteFill style={{ scale: "1.18", filter: "blur(10px)" }}>
+        <RoomBack dim={0.12} />
+      </AbsoluteFill>
+      <div style={{ position: "absolute", left: -60, top: lerp(f, [0, dur], [720, 690], easeInOut), width: 1200, height: 1560 }}>
+        <Character expression={f > farAt ? "frustrated" : "worried"} pose="headHand" lookX={-0.3} lookY={0.05} tilt={-5} seed={4} style={{ width: "100%", height: "100%" }} />
+      </div>
+      <ProblemCard at={clashAt - 4} x={60} y={250} w={470} rot={-3} from={-1}>
+        <ScheduleClash at={clashAt - 4} />
+      </ProblemCard>
+      <ProblemCard at={farAt - 4} x={560} y={420} w={460} rot={3} from={1}>
+        <Distance at={farAt - 4} />
+      </ProblemCard>
+    </Edge>
+  );
+};
+
+const StruggleC: React.FC<{ dur: number; off: number }> = ({ dur, off }) => {
+  const f = useCurrentFrame();
+  const infoAt = voLocal("struggle", 12.3) - off;
+  return (
+    <Edge dur={dur} fin={6} fout={4}>
+      <AbsoluteFill style={{ scale: "1.3", filter: "blur(12px)" }}>
+        <RoomBack dim={0.2} />
+      </AbsoluteFill>
+      {/* close-up: overthinking */}
+      <div style={{ position: "absolute", left: -330, top: lerp(f, [0, dur], [560, 520], easeInOut), width: 1740, height: 2262 }}>
+        <Character expression="confused" pose="chin" lookX={0.5} lookY={-0.4} tilt={6} seed={6} style={{ width: "100%", height: "100%" }} />
+      </div>
+      <ProblemCard at={infoAt + 2} x={60} y={600} w={440} rot={-4} from={-1}>
+        <Unclear />
+      </ProblemCard>
+      <Question x={560} y={600} at={infoAt + 20} size={150} />
+      <Question x={860} y={520} at={infoAt + 30} size={110} />
+      <Question x={90} y={1060} at={infoAt + 40} size={90} />
+      <AbsoluteFill style={{ top: 210, height: 320, paddingLeft: 80, paddingRight: 80 }}>
+        <Headline text="Not enough | *clarity.*" start={infoAt + 14} end={dur + 20} size={110} color={C.ink} accentColor={C.violet} align="right" anim="rise" />
       </AbsoluteFill>
     </Edge>
   );
 };
 
 /* ------------------------------------------------------------------ */
-/* SCENE 4 — THE SOLUTION                                              */
+/* SCENE 3 — DISCOVERY (VO 15.86 "Tunggu." … 21.26 "Kenalan sama KerjaKita!") */
+/* ------------------------------------------------------------------ */
+export const SplashScreen: React.FC<{ start: number }> = ({ start }) => {
+  const f = useCurrentFrame();
+  const m = prog(f, start, 26, ease);
+  const w = prog(f, start + 12, 22);
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(90% 60% at 50% 40%, ${C.p2} 0%, ${C.violet} 45%, ${C.deep} 100%)`, justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 26 }}>
+      <div style={{ scale: `${0.6 + 0.4 * m}`, opacity: m }}>
+        <LogoMark size={150} />
+      </div>
+      <div style={{ opacity: w, translate: `0px ${(1 - w) * 20}px` }}>
+        <Wordmark size={60} color="#fff" accent={C.lavender} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const DiscoveryScene: React.FC = () => {
+  const { dur } = scene("discovery");
+  const cut = voLocal("discovery", 19.49) - 4; // just before "Kenalan sama KerjaKita!"
+  return (
+    <>
+      <Sequence durationInFrames={cut} layout="absolute-fill">
+        <DiscoveryA cut={cut} />
+      </Sequence>
+      <Sequence from={cut} durationInFrames={dur - cut} layout="absolute-fill">
+        <DiscoveryB dur={dur - cut} />
+      </Sequence>
+    </>
+  );
+};
+
+const DiscoveryA: React.FC<{ cut: number }> = ({ cut }) => {
+  const f = useCurrentFrame();
+  const wait = voLocal("discovery", 15.86); // "Tunggu."
+  const whatIf = voLocal("discovery", 16.8);
+  const dim = lerp(f, [0, 50], [0.1, 0.7], easeInOut);
+  const glow = lerp(f, [wait - 4, wait + 30], [0, 1], easeInOut);
+  // phone buzz: a short, damped shake on the notification only
+  const buzz = f >= wait - 3 && f < wait + 15 ? Math.sin((f - wait) * 2.4) * 8 * (1 - (f - wait + 3) / 18) : 0;
+  const notifIn = prog(f, wait - 2, 18, ease);
+  return (
+    <Edge dur={cut} fin={3} fout={6}>
+      <AbsoluteFill style={{ scale: `${lerp(f, [0, cut], [1.08, 1.2], easeInOut)}`, transformOrigin: "540px 860px" }}>
+        <RoomBack dim={dim} />
+        <div style={{ position: "absolute", left: 100, top: 560, width: 880, height: 1144 }}>
+          <Character
+            expression={f < wait ? "neutral" : f < whatIf ? "shocked" : "curious"}
+            pose="phone"
+            lookX={0.45}
+            lookY={0.65}
+            screenGlow={glow}
+            tilt={lerp(f, [wait, wait + 12, whatIf, whatIf + 20], [0, -3, -3, 4], easeInOut)}
+            seed={7}
+            style={{ width: "100%", height: "100%" }}
+          />
+        </div>
+        <AbsoluteFill style={{ background: `radial-gradient(30% 18% at 64% 64%, rgba(167,139,250,${0.75 * glow}) 0%, rgba(124,58,237,${0.3 * glow}) 45%, transparent 75%)`, mixBlendMode: "screen" }} />
+      </AbsoluteFill>
+      {/* push notification at the top of the screen, like a real phone; copy taken from the app hero */}
+      <div
+        style={{
+          position: "absolute",
+          left: 60,
+          right: 60,
+          top: lerp(notifIn, [0, 1], [-220, 170]),
+          padding: "26px 30px",
+          borderRadius: 36,
+          background: "rgba(255,255,255,.95)",
+          boxShadow: "0 30px 70px rgba(10,4,30,.4)",
+          display: "flex",
+          gap: 22,
+          alignItems: "center",
+          fontFamily: jakarta,
+          translate: `${buzz}px 0px`,
+          opacity: 1 - prog(f, cut - 14, 10),
+        }}
+      >
+        <LogoMark size={88} />
+        <div>
+          <div style={{ fontWeight: 800, fontSize: 30, color: C.ink }}>KerjaKita</div>
+          <div style={{ fontSize: 27, color: C.muted, lineHeight: 1.3 }}>Temukan pekerjaan yang sesuai dengan waktumu.</div>
+        </div>
+      </div>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, transparent 62%, rgba(23,11,51,.75) 100%)" }} />
+      <AbsoluteFill style={{ top: 1390, height: 360, paddingLeft: 80, paddingRight: 80 }}>
+        <Headline text="There's a | *better* way." start={whatIf + 6} end={cut + 10} size={112} color="#fff" accentColor={C.lavender} align="left" anim="rise" />
+      </AbsoluteFill>
+    </Edge>
+  );
+};
+
+const DiscoveryB: React.FC<{ dur: number }> = ({ dur }) => {
+  const g = useCurrentFrame();
+  const inP = prog(g, 0, 36, ease);
+  const exit = prog(g, dur - 12, 12, easeInOut);
+  return (
+    <AbsoluteFill style={{ opacity: 1 - exit, scale: `${1 + exit * 0.25}` }}>
+      <GlowStage y={56} intensity={lerp(g, [0, 24], [0.3, 1])} />
+      {/* oversized wordmark behind the phone */}
+      <AbsoluteFill style={{ top: 250, alignItems: "center" }}>
+        <div style={{ fontFamily: serif, fontStyle: "italic", fontSize: 96, color: C.lavender, opacity: prog(g, 4, 16), translate: `0px ${(1 - prog(g, 4, 24)) * 30}px` }}>Meet</div>
+        <div style={{ opacity: prog(g, 8, 18), scale: `${1.15 - 0.15 * prog(g, 8, 30)}`, letterSpacing: `${lerp(g, [8, 40], [0.08, -0.035])}em` }}>
+          <Wordmark size={170} color="#fff" accent={C.lavender} />
+        </div>
+      </AbsoluteFill>
+      <div style={{ position: "absolute", left: -30, top: 1140, rotate: "-8deg", opacity: prog(g, 20, 14), translate: `${(1 - prog(g, 20, 26)) * -200}px ${Math.sin(g / 18) * 8}px` }}>
+        <UICard src="e_card_0" width={390} />
+      </div>
+      <div style={{ position: "absolute", right: -40, top: 860, rotate: "7deg", opacity: prog(g, 26, 14), translate: `${(1 - prog(g, 26, 26)) * 200}px ${Math.cos(g / 20) * 8}px` }}>
+        <UICard src="e_safety" width={380} />
+      </div>
+      <div style={{ position: "absolute", left: 540 - 220, top: 640, perspective: 1600 }}>
+        <div style={{ transform: `translateY(${(1 - inP) * 900}px) rotateX(${(1 - inP) * 45 + 5}deg) rotateY(${(1 - inP) * -30 + Math.sin(g / 30) * 3}deg)` }}>
+          <Phone width={440} glow={1}>
+            <SplashScreen start={10} />
+          </Phone>
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* SCENE 4 — SOLUTION (VO 21.65–26.93)                                 */
 /* ------------------------------------------------------------------ */
 export const SolutionScene: React.FC = () => {
   const f = useCurrentFrame();
   const { dur } = scene("solution");
-  const exitP = prog(f, dur - 40, 40, easeInOut);
-  const phoneIn = prog(f, 4, 30);
+  const exitP = prog(f, dur - 36, 36, easeInOut);
+  const phoneIn = prog(f, 2, 32);
+  const fitAt = voLocal("solution", 24.3); // "...sesuai kebutuhan dan kesibukanmu"
   return (
-    <Edge dur={dur} fout={4}>
-      <AbsoluteFill style={{ background: `radial-gradient(80% 55% at 70% 40%, #E6E0FF 0%, ${C.cream} 55%, ${C.beige} 100%)` }} />
-      {/* soft brand blobs */}
-      <div style={{ position: "absolute", width: 1100, height: 1100, background: `radial-gradient(closest-side, ${C.p2}88, ${C.p2}00)`, left: 220, top: 220 }} />
-      <div style={{ position: "absolute", width: 900, height: 900, background: `radial-gradient(closest-side, ${C.coral}55, ${C.coral}00)`, left: -300, top: 1000 }} />
-
-      {/* Nadia, now confident */}
-      <div
-        style={{
-          position: "absolute",
-          left: -150,
-          top: lerp(f, [0, 30], [1180, 1000]),
-          width: 760,
-          height: 988,
-          opacity: 1 - exitP,
-        }}
-      >
-        <Character expression="happy" pose="phone" lookX={0.6} lookY={0.3} screenGlow={0.5} tilt={4} seed={9} style={{ width: "100%", height: "100%" }} />
+    <Edge dur={dur} fin={10} fout={2}>
+      <AbsoluteFill style={{ background: `radial-gradient(80% 55% at 75% 38%, ${C.lilac} 0%, ${C.cream} 55%, ${C.beige} 100%)` }} />
+      <div style={{ position: "absolute", width: 1100, height: 1100, background: `radial-gradient(closest-side, ${C.lavender}aa, ${C.lavender}00)`, left: 260, top: 160 }} />
+      <div style={{ position: "absolute", left: -160, top: lerp(f, [0, 34], [1200, 1010]), width: 760, height: 988, opacity: 1 - exitP }}>
+        <Character expression={f > fitAt ? "happy" : "excited"} pose="phone" lookX={0.6} lookY={0.3} screenGlow={0.5} tilt={4} seed={9} style={{ width: "100%", height: "100%" }} />
       </div>
-
-      {/* floating job cards (real UI) */}
-      {[
-        { src: "e_card_0", x: 30, y: 520, r: -7, at: 30 },
-        { src: "e_fcard_1", x: 70, y: 760, r: 5, at: 46 },
-      ].map((c) => (
-        <div
-          key={c.src}
-          style={{
-            position: "absolute",
-            left: c.x,
-            top: c.y + Math.sin((f + c.at) / 18) * 10,
-            rotate: `${c.r}deg`,
-            opacity: prog(f, c.at, 14) * (1 - exitP),
-            scale: `${0.8 + 0.2 * pop(f, c.at, 20)}`,
-          }}
-        >
-          <UICard src={c.src} width={420} />
-        </div>
-      ))}
-
-      {/* the app itself */}
+      <div style={{ position: "absolute", left: 40, top: 640 + Math.sin(f / 20) * 8, rotate: "-6deg", opacity: prog(f, 26, 14) * (1 - exitP), scale: `${0.85 + 0.15 * prog(f, 26, 24)}` }}>
+        <UICard src="e_card_0" width={430} />
+      </div>
       <div
         style={{
           position: "absolute",
-          left: lerp(exitP, [0, 1], [560, 540 - 260], easeInOut),
-          top: lerp(exitP, [0, 1], [500, 520], easeInOut),
+          left: lerp(exitP, [0, 1], [570, 540 - 260], easeInOut),
+          top: lerp(exitP, [0, 1], [470, 520], easeInOut),
           perspective: 1800,
-          scale: `${lerp(exitP, [0, 1], [1, 3.4], Easing2)}`,
+          scale: `${lerp(exitP, [0, 1], [1, 3.4], easeInOut)}`,
           transformOrigin: "50% 40%",
         }}
       >
-        <div
-          style={{
-            transform: `translateX(${(1 - phoneIn) * 500}px) rotateY(${lerp(exitP, [0, 1], [-14, 0]) + (1 - phoneIn) * -30}deg) rotateX(${lerp(exitP, [0, 1], [6, 0])}deg)`,
-          }}
-        >
-          <Phone width={lerp(exitP, [0, 1], [460, 520])} src="m_beranda_full" scroll={lerp(f, [60, 200], [0, 1500], easeInOut)}>
-            <AbsoluteFill style={{ background: C.night, opacity: prog(f, dur - 18, 18) }} />
+        <div style={{ transform: `translateX(${(1 - phoneIn) * 500}px) rotateY(${lerp(exitP, [0, 1], [-14, 0]) + (1 - phoneIn) * -30}deg) rotateX(${lerp(exitP, [0, 1], [6, 0])}deg)` }}>
+          <Phone width={lerp(exitP, [0, 1], [440, 520])} src="m_beranda_full" scroll={lerp(f, [40, 160], [0, 1400], easeInOut)}>
+            <AbsoluteFill style={{ background: C.night, opacity: prog(f, dur - 16, 16) }} />
           </Phone>
         </div>
       </div>
-      <AbsoluteFill style={{ top: 190, height: 330, opacity: 1 - exitP }}>
-        <Headline text="Find jobs that | *fit* your life." start={18} end={dur - 20} size={92} color={C.ink} accentColor={C.p} />
+      <AbsoluteFill style={{ top: 200, height: 420, paddingLeft: 80, width: 640, opacity: 1 - prog(f, dur - 40, 12, easeInOut) }}>
+        <Headline text="Find jobs | that *fit* | your life." start={14} end={dur + 20} size={96} color={C.ink} accentColor={C.violet} align="left" anim="slide" dir={-1} />
       </AbsoluteFill>
     </Edge>
   );
 };
-
-const Easing2 = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);

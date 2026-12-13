@@ -25,7 +25,7 @@ export const Phone: React.FC<Props> = ({ width, src, scroll = 0, children, style
         borderRadius: r,
         background: "linear-gradient(145deg,#3B3650,#14111F 40%,#2A2540)",
         padding: bez,
-        boxShadow: `0 ${width * 0.12}px ${width * 0.3}px rgba(10,6,40,.55), 0 0 ${width * 0.4}px rgba(91,61,245,${glow * 0.5})`,
+        boxShadow: `0 ${width * 0.12}px ${width * 0.3}px rgba(10,6,40,.55), 0 0 ${width * 0.4}px rgba(124,58,237,${glow * 0.5})`,
         position: "relative",
         ...style,
       }}

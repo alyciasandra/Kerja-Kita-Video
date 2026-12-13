@@ -55,11 +55,13 @@ VO transcript (Whisper small, corrected) with VO-time (add 0.333 s offset → vi
 - 60.24–63.33 KerjaKita. Your time, your opportunity.
 
 Revision checklist:
-- [ ] Re-time src/timeline.json to the VO (scene cuts on sentence boundaries)
-- [ ] Purple palette (deep purple / violet / lavender / lilac + cream/beige); logo = original SVG from app.js as file asset
-- [ ] Remove captions + numbered feature kickers; varied typography layouts per scene
-- [ ] Restyle Character.tsx to the user's character; smooth (no saccade steps / jitter)
-- [ ] 2.5D opening (CSS 3D layered room, dolly + orbit, foreground/mid/background)
-- [ ] Feature scenes synced to VO keywords; add "Profil perusahaan" capture
-- [ ] Sound design v2 (varied whooshes, buzz on "Tunggu", confirm chime, brand sting); mix user VO
-- [ ] Render (chromium_headless_shell), flicker check, visual check, push
+- [x] Re-time src/timeline.json to the VO (scene cuts on sentence boundaries)
+- [x] Purple palette (deep purple / violet / lavender / lilac + cream/beige); logo = original SVG from app.js as file asset
+- [x] Remove captions + numbered feature kickers; varied typography layouts per scene
+- [x] Restyle Character.tsx to the user's character; smooth (no saccade steps / jitter)
+- [x] 2.5D opening (CSS 3D layered room, dolly + orbit, foreground/mid/background)
+- [x] Feature scenes synced to VO keywords; add "Profil perusahaan" capture
+- [x] Sound design v2 (varied whooshes, buzz on "Tunggu", confirm chime, brand sting); mix user VO
+- [x] Render (chromium_headless_shell), flicker check, visual check, push
+
+Revision 2 implemented: all checklist items done; rendered with chromium_headless_shell; see README for QA commands.

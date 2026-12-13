@@ -11,7 +11,7 @@ import path from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const [siteDir, umd] = process.argv.slice(2);
-const out = path.resolve("public/ui");
+const out = path.resolve(process.env.CAP_OUT || "public/ui");
 fs.mkdirSync(out, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const server = http.createServer((req, res) => {
@@ -81,6 +81,7 @@ async function hideToast(p) { await p.evaluate(() => { const t = document.getEle
   await el(p, "#res .card.jc", "e_card_0", 0);
   await el(p, "#res .card.jc", "e_card_1", 1);
   await el(p, "#res .card.jc", "e_card_2", 2);
+  await p.selectOption("#fl", "Tembalang");
   await p.selectOption("#fc", "Cafe & Restaurant");
   await p.selectOption("#fd", "Jum");
   await p.check("#fv");
@@ -104,6 +105,7 @@ async function hideToast(p) { await p.evaluate(() => { const t = document.getEle
   await el(p, ".card.mt:has(.sh)", "e_shift");
   await el(p, ".dr .card", "e_salary_shift");
   await el(p, ".dl section", "e_resp", 1);
+  await el(p, ".dl section:has(h3:has-text('Profil perusahaan'))", "e_company");
 
   // Bookmark: Barista card before / after
   await go(p, "cari");

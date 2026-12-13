@@ -1,25 +1,17 @@
 import React from "react";
+import { Img, staticFile } from "remotion";
 import { C, jakarta } from "../theme";
 
-/** The real KerjaKita mark, redrawn 1:1 from the app sidebar SVG (app.js .brand). */
-export const LogoMark: React.FC<{ size: number; id?: string; style?: React.CSSProperties }> = ({ size, id = "kk", style }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" style={style}>
-    <defs>
-      <linearGradient id={`lg-${id}`} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#5B3DF5" />
-        <stop offset="1" stopColor="#FF7A59" />
-      </linearGradient>
-    </defs>
-    <rect width="32" height="32" rx="10" fill={`url(#lg-${id})`} />
-    <path d="M11 8v16M11 16l9-8M13.5 14l7 10" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-  </svg>
+/** The original KerjaKita mark: public/brand/kerjakita-logo.svg is the app's own SVG (app.js .brand), unmodified. */
+export const LogoMark: React.FC<{ size: number; id?: string; style?: React.CSSProperties }> = ({ size, style }) => (
+  <Img src={staticFile("brand/kerjakita-logo.svg")} style={{ width: size, height: size, display: "block", ...style }} />
 );
 
-/** Wordmark "Kerja" + italic "Kita", as in the app. */
+/** Wordmark "Kerja" + italic "Kita", set as in the app sidebar. */
 export const Wordmark: React.FC<{ size: number; color?: string; accent?: string; style?: React.CSSProperties }> = ({
   size,
   color = C.ink,
-  accent = C.p,
+  accent = C.violet,
   style,
 }) => (
   <div style={{ fontFamily: jakarta, fontWeight: 800, fontSize: size, letterSpacing: "-0.035em", color, lineHeight: 1, ...style }}>

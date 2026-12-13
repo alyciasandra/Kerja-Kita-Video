@@ -1,28 +1,31 @@
 {
   "fps": 30,
   "total": 1950,
+  "voOffset": 10,
   "scenes": [
-    {"id": "opening",   "from": 0,    "dur": 195, "vo": "s1", "voAt": 10},
-    {"id": "struggle",  "from": 195,  "dur": 222, "vo": "s2", "voAt": 8},
-    {"id": "discovery", "from": 417,  "dur": 228, "vo": "s3", "voAt": 14},
-    {"id": "solution",  "from": 645,  "dur": 255, "vo": "s4", "voAt": 14},
-    {"id": "search",    "from": 900,  "dur": 204, "vo": "s5", "voAt": 8},
-    {"id": "details",   "from": 1104, "dur": 174, "vo": "s6", "voAt": 8},
-    {"id": "bookmark",  "from": 1278, "dur": 138, "vo": "s7", "voAt": 6},
-    {"id": "apply",     "from": 1416, "dur": 150, "vo": "s8", "voAt": 6},
-    {"id": "safebuddy", "from": 1566, "dur": 234, "vo": "s9", "voAt": 3},
-    {"id": "ending",    "from": 1800, "dur": 150}
+    {"id": "opening",   "from": 0,    "dur": 162},
+    {"id": "struggle",  "from": 162,  "dur": 315},
+    {"id": "discovery", "from": 477,  "dur": 177},
+    {"id": "solution",  "from": 654,  "dur": 171},
+    {"id": "search",    "from": 825,  "dur": 204},
+    {"id": "details",   "from": 1029, "dur": 204},
+    {"id": "bookmark",  "from": 1233, "dur": 147},
+    {"id": "apply",     "from": 1380, "dur": 165},
+    {"id": "safebuddy", "from": 1545, "dur": 267},
+    {"id": "ending",    "from": 1812, "dur": 138}
   ],
   "sfx": [
-    ["room", 0, 0.5], ["typing", 40, 0.5], ["typing", 120, 0.45],
-    ["whoosh", 190, 0.6], ["notif", 250, 0.45], ["notif", 300, 0.4], ["notif", 345, 0.45],
-    ["riser", 380, 0.55], ["whoosh", 414, 0.7], ["notif", 440, 0.55], ["shimmer", 520, 0.6],
-    ["whoosh", 640, 0.6], ["pop", 700, 0.5], ["pop", 730, 0.5], ["pop", 760, 0.5], ["riser", 860, 0.5],
-    ["whoosh", 897, 0.7], ["click", 950, 0.6], ["pop", 985, 0.4], ["pop", 1005, 0.4], ["pop", 1025, 0.4], ["pop", 1045, 0.4],
-    ["whoosh", 1100, 0.6], ["click", 1185, 0.5],
-    ["whoosh", 1275, 0.6], ["click", 1310, 0.6], ["pop", 1314, 0.7], ["notif", 1330, 0.4],
-    ["whoosh", 1413, 0.6], ["click", 1440, 0.6], ["notif", 1470, 0.4], ["pop", 1495, 0.45], ["pop", 1520, 0.45], ["pop", 1545, 0.45],
-    ["whoosh", 1563, 0.6], ["pop", 1610, 0.4], ["pop", 1640, 0.4], ["pop", 1670, 0.4], ["pop", 1700, 0.4],
-    ["riser", 1740, 0.5], ["whoosh", 1797, 0.7], ["boom", 1815, 0.8], ["shimmer", 1820, 0.6]
+    ["room", 0, 0.55], ["typing", 18, 0.35], ["typing", 100, 0.3],
+    ["whooshSoft", 160, 0.4], ["tick", 166, 0.25], ["tick", 184, 0.25], ["tick", 208, 0.25],
+    ["slide", 268, 0.35], ["error", 289, 0.35], ["slide", 318, 0.35], ["pop", 365, 0.3],
+    ["whooshAir", 372, 0.3], ["slide", 381, 0.3], ["pop", 399, 0.25], ["pop", 409, 0.22], ["pop", 419, 0.2],
+    ["buzz", 482, 0.6], ["notif", 486, 0.5], ["riser", 591, 0.4], ["whooshBig", 591, 0.55], ["sparkle", 601, 0.5],
+    ["whooshAir", 652, 0.4], ["pop", 680, 0.3], ["whooshSoft", 812, 0.35],
+    ["whooshAir", 825, 0.45], ["click", 878, 0.45], ["click", 905, 0.45], ["click", 932, 0.45], ["tick", 948, 0.35], ["slide", 973, 0.4], ["slide", 983, 0.35],
+    ["whooshSoft", 1027, 0.4], ["slide", 1032, 0.35], ["slide", 1077, 0.35], ["slide", 1103, 0.3], ["slide", 1125, 0.35], ["slide", 1163, 0.35], ["tick", 1189, 0.4],
+    ["whooshAir", 1231, 0.4], ["click", 1289, 0.5], ["bookmark", 1290, 0.6], ["slide", 1311, 0.35],
+    ["whooshSoft", 1378, 0.4], ["click", 1429, 0.5], ["confirm", 1431, 0.55], ["tick", 1471, 0.35], ["tick", 1493, 0.35], ["tick", 1515, 0.4],
+    ["whooshAir", 1543, 0.4], ["shield", 1615, 0.45], ["pop", 1654, 0.28], ["pop", 1680, 0.28], ["pop", 1706, 0.28], ["pop", 1732, 0.28],
+    ["whooshBig", 1810, 0.5], ["boom", 1817, 0.7], ["sparkle", 1820, 0.5]
   ]
 }

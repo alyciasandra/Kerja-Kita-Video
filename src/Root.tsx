@@ -14,7 +14,6 @@ export const RemotionRoot: React.FC = () => {
         fps={T.fps}
         width={1080}
         height={1920}
-        defaultProps={{ captions: true }}
       />
       <Composition id="CharacterSheet" component={CharacterSheet} durationInFrames={1} fps={30} width={1080} height={940} />
     </>

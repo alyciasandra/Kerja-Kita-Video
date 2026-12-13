@@ -2,34 +2,40 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { C } from "../theme";
 
-/** Dark indigo stage with a breathing glow (inspired by the reference video's green glow). */
+/** Deep-purple stage with a slow breathing violet glow. */
 export const GlowStage: React.FC<{ x?: number; y?: number; intensity?: number; hue?: string }> = ({
   x = 50,
   y = 42,
   intensity = 1,
-  hue = C.p,
+  hue = C.violet,
 }) => {
   const f = useCurrentFrame();
-  const b = 1 + Math.sin(f / 22) * 0.04;
+  const b = 1 + Math.sin(f / 30) * 0.03;
   return (
-    <AbsoluteFill style={{ background: C.night }}>
+    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${C.deep} 0%, ${C.night} 100%)` }}>
       <AbsoluteFill
         style={{
-          background: `radial-gradient(${60 * b}% ${42 * b}% at ${x}% ${y}%, ${hue}ee 0%, ${hue}55 38%, ${C.night}00 72%)`,
+          background: `radial-gradient(${62 * b}% ${40 * b}% at ${x}% ${y}%, ${hue}cc 0%, ${hue}44 40%, ${C.night}00 74%)`,
           opacity: intensity,
         }}
       />
       <AbsoluteFill
         style={{
-          background: `radial-gradient(40% 25% at ${100 - x}% ${y + 40}%, ${C.coral}30 0%, transparent 70%)`,
-          opacity: intensity * 0.8,
+          background: `radial-gradient(38% 22% at ${100 - x}% ${Math.min(92, y + 40)}%, ${C.lavender}26 0%, transparent 70%)`,
+          opacity: intensity,
         }}
       />
-      {/* vignette + grain-free soft edges */}
-      <AbsoluteFill style={{ background: "radial-gradient(120% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%)" }} />
+      <AbsoluteFill style={{ background: "radial-gradient(120% 80% at 50% 50%, transparent 55%, rgba(8,3,24,.55) 100%)" }} />
     </AbsoluteFill>
   );
 };
+
+/** Light lilac editorial stage (used to alternate with the dark stage in the feature part). */
+export const LilacStage: React.FC<{ x?: number; y?: number }> = ({ x = 70, y = 30 }) => (
+  <AbsoluteFill style={{ background: `linear-gradient(180deg, ${C.lilac} 0%, #F7F3FF 55%, ${C.cream} 100%)` }}>
+    <AbsoluteFill style={{ background: `radial-gradient(55% 35% at ${x}% ${y}%, ${C.lavender}99 0%, transparent 70%)` }} />
+  </AbsoluteFill>
+);
 
 /** Warm cream editorial background. */
 export const CreamStage: React.FC = () => (

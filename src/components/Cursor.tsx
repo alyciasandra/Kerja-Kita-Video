@@ -27,8 +27,8 @@ export const Cursor: React.FC<{
               width: 100 * r,
               height: 100 * r,
               borderRadius: 999,
-              border: `4px solid rgba(138,99,255,${1 - r})`,
-              background: `rgba(138,99,255,${(1 - r) * 0.25})`,
+              border: `4px solid rgba(139,92,246,${1 - r})`,
+              background: `rgba(139,92,246,${(1 - r) * 0.25})`,
             }}
           />
         ) : null;

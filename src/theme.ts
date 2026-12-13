@@ -23,14 +23,17 @@ if (typeof document !== "undefined") {
     });
 }
 
-// Colours taken from the KerjaKita app (style.css) + warm supporting neutrals.
+// Brand: KerjaKita purple. App primary (#5B3DF5) kept for app-faithful details; video accents lean violet/lavender.
 export const C = {
-  p: "#5B3DF5",
-  p2: "#8A63FF",
-  deep: "#2A1A6E",
-  night: "#120C33",
-  coral: "#FF7A59",
-  ink: "#14132B",
+  p: "#5B3DF5", // app primary (used only where it mirrors the app)
+  p2: "#8B5CF6", // violet
+  violet: "#7C3AED",
+  lavender: "#C4B5FD",
+  lilac: "#EDE5FF",
+  deep: "#2E1065", // deep purple
+  night: "#170B33",
+  coral: "#FF7A59", // from the logo gradient
+  ink: "#1C1430",
   muted: "#76748F",
   cream: "#FBF6EE",
   beige: "#EFE4D2",
@@ -42,3 +45,7 @@ export const C = {
 
 export const T = timeline;
 export const scene = (id: string) => T.scenes.find((s) => s.id === id)!;
+/** VO-time (seconds, from the user's voice-over file) → frame in the video */
+export const vo = (sec: number) => Math.round(sec * T.fps) + T.voOffset;
+/** VO-time → frame local to a scene */
+export const voLocal = (id: string, sec: number) => vo(sec) - scene(id).from;

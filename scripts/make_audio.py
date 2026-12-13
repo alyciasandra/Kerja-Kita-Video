@@ -1,11 +1,12 @@
 """Synthesizes an original, royalty-free soundtrack (music + SFX) and mixes it with the voice-over.
 
 Everything here is generated from math, so there are no third-party audio rights involved.
-Reads src/timeline.json and public/audio/vo/*.wav, writes:
+Reads src/timeline.json and the user's voice-over public/audio/vo/voiceover-user.mp3 (placed at
+timeline.voOffset frames, never edited or time-stretched), writes:
   public/audio/music.wav       music bed only
   public/audio/soundtrack.wav  final mix (music ducked under VO + SFX + VO), used by the composition
 """
-import json, os, wave
+import json, os, subprocess, wave
 import numpy as np
 
 SR = 48000
@@ -55,9 +56,11 @@ music = np.zeros(N)
 # Progression (A minor -> C major feel): Am F C G | F G Am C ...
 prog_story = [[57,60,64],[53,57,60],[48,52,55],[55,59,62]]
 prog_up    = [[53,57,60],[55,59,62],[57,60,64],[48,52,55]]
-t_drop = T["scenes"][2]["from"]/FPS + 0.2   # discovery: music opens up
-t_full = T["scenes"][4]["from"]/FPS         # feature showcase: full groove
-t_end  = T["scenes"][9]["from"]/FPS
+SC = {x["id"]: x for x in T["scenes"]}
+t_wait = SC["discovery"]["from"]/FPS                     # "Tunggu." -> music holds its breath
+t_drop = (round(19.49*FPS)+T["voOffset"]-4)/FPS          # "Kenalan sama KerjaKita!" -> music opens up
+t_full = SC["search"]["from"]/FPS         # feature showcase: full groove
+t_end  = SC["ending"]["from"]/FPS
 
 # pads all the way, brighter later
 t = 0.0; i = 0
@@ -116,34 +119,83 @@ def reverb(x, mix=0.25):
         k = int(d*SR); z = np.zeros_like(x); z[k:] = x[:-k]*g; y += z*mix
     return y
 music = reverb(music, 0.35)
+# hold-your-breath dip between "Tunggu." and the reveal
+g = np.ones(N)
+a, b = int(t_wait*SR), int(t_drop*SR)
+g[a:b] = 0.18
+k = int(0.12*SR); g = np.convolve(g, np.ones(k)/k, mode="same")
+music *= g
 # fade music out at the very end
 fade = np.ones(N); fs = int((DUR-1.2)*SR); fade[fs:] = np.linspace(1, 0, N-fs); music *= fade
 
-# ---------------- SFX ----------------
-def whoosh(d=0.7):
-    n=int(d*SR); x=rng.standard_normal(n); tt=np.arange(n)/SR
-    out=np.zeros(n); y=0.0
-    a=np.clip(0.02+0.5*np.sin(np.pi*tt/d)**2,0,0.9)   # sweeping low-pass coefficient
-    for k in range(n): y=y+a[k]*(x[k]-y); out[k]=y
-    return out*np.sin(np.pi*tt/d)**1.5*0.9
+# ---------------- SFX (all synthesized, each cue its own sound) ----------------
+def lp_noise(n, a):
+    """one-pole low-passed noise with a time-varying coefficient a (array or float)"""
+    x = rng.standard_normal(n); out = np.zeros(n); y = 0.0
+    a = np.broadcast_to(a, (n,))
+    for k in range(n): y = y + a[k]*(x[k]-y); out[k] = y
+    return out
+def whooshSoft():
+    d=0.6; n=int(d*SR); tt=np.arange(n)/SR
+    return lp_noise(n, 0.01+0.12*np.sin(np.pi*tt/d)**2)*np.sin(np.pi*tt/d)**2*2.2
+def whooshAir():
+    d=0.45; n=int(d*SR); tt=np.arange(n)/SR
+    x = lp_noise(n, 0.05+0.5*(tt/d))           # brighter, rising
+    return x*np.sin(np.pi*tt/d)**1.2*1.1
+def whooshBig():
+    d=1.1; n=int(d*SR); tt=np.arange(n)/SR
+    body = lp_noise(n, 0.01+0.3*np.sin(np.pi*tt/d)**3)*np.sin(np.pi*tt/d)**1.6*1.6
+    sub = np.sin(2*np.pi*np.cumsum(60+50*tt/d)/SR)*np.sin(np.pi*tt/d)**2*0.35
+    return body+sub
 def click():
-    n=int(0.04*SR); tt=np.arange(n)/SR
-    return (np.sin(2*np.pi*2400*tt)*0.5 + rng.standard_normal(n)*0.3)*np.exp(-tt*160)
+    n=int(0.035*SR); tt=np.arange(n)/SR
+    return (np.sin(2*np.pi*2100*tt)*0.5 + rng.standard_normal(n)*0.25)*np.exp(-tt*170)
+def tick():
+    n=int(0.05*SR); tt=np.arange(n)/SR
+    return np.sin(2*np.pi*3200*tt)*np.exp(-tt*120)*0.5
 def pop():
     n=int(0.12*SR); tt=np.arange(n)/SR; f=900*np.exp(-tt*18)+380
     return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-tt*30)*0.8
+def bookmark():
+    n=int(0.35*SR); tt=np.arange(n)/SR; f=520+700*(1-np.exp(-tt*30))
+    return (np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-tt*12) + 0.4*np.sin(2*np.pi*np.cumsum(f*2)/SR)*np.exp(-tt*20))*0.7
+def slide():
+    d=0.28; n=int(d*SR); tt=np.arange(n)/SR
+    return lp_noise(n, 0.25)*np.sin(np.pi*tt/d)**2*0.5
 def notif():
     a=note(midi(83),0.5,"keys",0.6); b=note(midi(88),0.7,"keys",0.6)
     out=np.zeros(int(0.9*SR)); out[:len(a)]+=a; k=int(0.11*SR); out[k:k+len(b)]+=b[:len(out)-k]; return out
+def buzz():
+    out=np.zeros(int(0.7*SR))
+    for st in (0.0, 0.32):
+        n=int(0.22*SR); tt=np.arange(n)/SR
+        z=np.tanh(3*np.sin(2*np.pi*150*tt))*np.sin(np.pi*tt/0.22)*0.45
+        k=int(st*SR); out[k:k+n]+=z
+    return out
+def error():
+    out=np.zeros(int(0.45*SR))
+    for j,m in enumerate([64,60]):
+        s=note(midi(m),0.25,"keys",0.5); k=int(j*0.12*SR); out[k:k+len(s)]+=s[:len(out)-k]
+    return out
+def confirm():
+    out=np.zeros(int(1.3*SR))
+    for j,m in enumerate([72,76,79,84]):
+        s=note(midi(m),0.9,"keys",0.45); k=int(j*0.075*SR); out[k:k+len(s)]+=s[:len(out)-k]
+    return out
+def shield():
+    out=np.zeros(int(1.8*SR))
+    for m in [60,67,72,76]:
+        s=note(midi(m),1.6,"pad",0.35); out[:len(s)]+=s
+    return out
 def typing():
     out=np.zeros(int(2.2*SR)); tt=0.0
     while tt<2.0:
-        k=int(tt*SR); c=click()*rng.uniform(0.25,0.5); out[k:k+len(c)]+=c[:len(out)-k]; tt+=rng.uniform(0.07,0.16)
+        k=int(tt*SR); c=click()*rng.uniform(0.2,0.45); out[k:k+len(c)]+=c[:len(out)-k]; tt+=rng.uniform(0.07,0.17)
     return out
 def riser(d=1.2):
     n=int(d*SR); tt=np.arange(n)/SR; f=300+1500*(tt/d)**2
-    return (np.sin(2*np.pi*np.cumsum(f)/SR)*0.25 + rng.standard_normal(n)*0.15)*(tt/d)**2
-def shimmer():
+    return (np.sin(2*np.pi*np.cumsum(f)/SR)*0.25 + rng.standard_normal(n)*0.12)*(tt/d)**2
+def sparkle():
     out=np.zeros(int(2.4*SR))
     for j,m in enumerate([84,88,91,96]):
         s=note(midi(m),1.8,"keys",0.35); k=int(j*0.07*SR); out[k:k+len(s)]+=s
@@ -152,40 +204,32 @@ def boom():
     n=int(1.6*SR); tt=np.arange(n)/SR; f=38+60*np.exp(-tt*6)
     return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-tt*2.4)
 def room():
-    n=int(T["scenes"][2]["from"]/FPS*SR); x=rng.standard_normal(n); y=np.zeros(n); v=0.0
-    for k in range(n): v=v+0.015*(x[k]-v); y[k]=v
+    n=int(SC["discovery"]["from"]/FPS*SR); y=lp_noise(n, 0.015)
     e=np.ones(n); r=int(0.8*SR); e[:r]=np.linspace(0,1,r); e[-r:]=np.linspace(1,0,r)
     return y/np.abs(y).max()*0.12*e
-GEN={"whoosh":whoosh,"click":click,"pop":pop,"notif":notif,"typing":typing,"riser":riser,"shimmer":shimmer,"boom":boom,"room":room}
+GEN={k: v for k, v in globals().items() if k in ("whooshSoft","whooshAir","whooshBig","click","tick","pop","bookmark","slide","notif","buzz","error","confirm","shield","typing","riser","sparkle","boom","room")}
+CENTER={"whooshSoft":0.55,"whooshAir":0.6,"whooshBig":0.6,"slide":0.3}
 sfx=np.zeros(N); cache={}
 for name, frame, vol in T["sfx"]:
-    if name not in cache or name in ("typing","whoosh"): cache[name]=GEN[name]()
+    if name not in cache or name in ("typing","whooshSoft","whooshAir","slide"): cache[name]=GEN[name]()
     s=cache[name]
-    at=frame/FPS - (len(s)/SR*0.55 if name=="whoosh" else len(s)/SR if name=="riser" else 0)
+    at=frame/FPS - (len(s)/SR*CENTER[name] if name in CENTER else len(s)/SR if name=="riser" else 0)
     put(sfx, s*vol, max(0,at))
 sfx = reverb(sfx, 0.18)
 
-# ---------------- VOICE ----------------
-def read_wav(p):
-    w=wave.open(p); sr=w.getframerate(); x=np.frombuffer(w.readframes(w.getnframes()),dtype=np.int16).astype(np.float64)/32768
-    if sr!=SR: x=np.interp(np.arange(int(len(x)*SR/sr))*sr/SR, np.arange(len(x)), x)
-    return x
-vo=np.zeros(N); duck=np.zeros(N)
-for sc in T["scenes"]:
-    if "vo" not in sc: continue
-    x=read_wav(os.path.join(ROOT,"public","audio","vo",sc["vo"]+".wav"))
-    at=(sc["from"]+sc["voAt"])/FPS
-    # gentle presence EQ: add a touch of high-shelf by mixing the derivative
-    x = x + 0.15*np.diff(np.concatenate([[0],x]))*4
-    put(vo, x, at)
-    i=int(at*SR); duck[i:i+len(x)]=1
-# smooth duck envelope (attack/release ~250 ms)
-k=int(0.25*SR); ker=np.ones(k)/k; duck=np.clip(np.convolve(duck,ker,mode="same")*1.0,0,1)
-music_ducked = music*(1-0.55*duck)
+# ---------------- VOICE (user's recording, untouched) ----------------
+vo_src = os.path.join(ROOT,"public","audio","vo","voiceover-user.mp3")
+raw = subprocess.run(["ffmpeg","-v","error","-i",vo_src,"-f","s16le","-ac","1","-ar",str(SR),"-"],capture_output=True,check=True).stdout
+x = np.frombuffer(raw,dtype=np.int16).astype(np.float64)/32768
+vo=np.zeros(N); put(vo, x, T["voOffset"]/FPS)
+# duck from the actual speech envelope (attack/release ~200 ms)
+k=int(0.05*SR); env=np.sqrt(np.convolve(vo**2,np.ones(k)/k,mode="same"))
+duck=(env>0.01).astype(float)
+k=int(0.2*SR); duck=np.clip(np.convolve(duck,np.ones(k)/k,mode="same")*1.6,0,1)
 
 def norm(x, peak): return x/np.abs(x).max()*peak
 music_n = norm(music, 0.55)
-mix = norm(music,0.55)*(1-0.55*duck) + sfx*0.9 + norm(vo,0.95)*1.0
+mix = norm(music,0.42)*(1-0.6*duck) + sfx*0.8*(1-0.3*duck) + vo/np.abs(vo).max()*0.95
 mix = np.tanh(mix*1.05)/np.tanh(1.05)     # soft limiter, no hard clipping
 mix = mix/np.abs(mix).max()*0.94
 
